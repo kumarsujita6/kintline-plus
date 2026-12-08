@@ -1,0 +1,23 @@
+APK bytes 3068703 SHA-256 cc94103a1b4ffc3de3698ca5140c7d536f31dc33a6080d75c9a97fe4dbdcbb98
+package: name='com.kumarsujita6.kintlineplus' versionCode='3' versionName='1.0.0-beta-debug' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+launchable-activity: name='com.kumarsujita6.kintlineplus.app.MainActivity'  label='' icon=''
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: C=US, O=Android, CN=Android Debug
+Signer #1 certificate SHA-256 digest: 87c98f2d6ef787e38cc1b529bd088125080896f6ff9d4aa24d8a9c8bb9c4c5b2
+Signer #1 certificate SHA-1 digest: 88eb2bed213824eeb99ece84d318ab097724924f
+Signer #1 certificate MD5 digest: fd60ca73ddf7a3eae9aa4ae21f4d4de3
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: 1d62b33f519f9d08904b538b07a29fb8f699ed91eef246b21e741f4a64fd5add
+Signer #1 public key SHA-1 digest: b6eefcf16160991fb0bd7dd5b4b3d32c86e6a3c9
+Signer #1 public key MD5 digest: 45fab7d8dbb829ffd75d7c59720d1a22
+ZIP alignment and integrity passed. Engine, recovery and activity DEX classes present. Framework stubs compile-only.
+Lint: {'Warning': 62}
+Unit tests: 15 failures 0 errors 0

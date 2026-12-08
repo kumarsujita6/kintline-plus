@@ -49,8 +49,13 @@ final class ImeWatcher extends WindowInfosListener {
                 if ((Integer) Refl.get(h, "layoutParamsType") != TYPE_INPUT_METHOD) continue;
                 if ((Integer) Refl.get(h, "displayId") != 0) continue;
                 if (((Integer) Refl.get(h, "inputConfig") & NOT_VISIBLE) != 0) continue;
-                Rect f = (Rect) Refl.get(h, "frame");
-                if (f.height() > 0) {
+                int height;
+                try {
+                    height = ((Rect) Refl.get(h, "frame")).height();
+                } catch (IllegalStateException olderFramework) {
+                    height = (Integer) Refl.get(h, "frameBottom") - (Integer) Refl.get(h, "frameTop");
+                }
+                if (height > 0) {
                     visible = true;
                     break;
                 }
