@@ -138,7 +138,7 @@ public final class Recovery {
                         + " /system/bin "
                         + Recovery.class.getName()
                         + " "
-                        + args
+                        + args + " " + size + " " + (changeDensity ? density : "unchanged")
                         + "\nrm -f '" + marker.getAbsolutePath().replace("'", "'\\''") + "'\n";
         File tmp = new File(FILE.getPath() + ".tmp");
         try (FileOutputStream out = new FileOutputStream(tmp)) {
@@ -171,7 +171,27 @@ public final class Recovery {
         if (p == null) throw new IllegalStateException("Cannot recover current display projection");
         SurfaceControl.Transaction t = new SurfaceControl.Transaction();
         Sf.setProjection(t, Sf.builtInToken(), p.rotation, p.layerStack, p.display);
-        t.apply();
+        try {
+            Refl.call(t, "apply", true);
+        } finally {
+            t.close();
+        }
+        if (args.length >= 14) {
+            verifyOverride("size", "[0-9]+x[0-9]+", args[12]);
+            if (!"unchanged".equals(args[13])) verifyOverride("density", "[0-9]+", args[13]);
+        }
+
+        // Some system builds crash in services.jar native destructors at app_process shutdown.
+        // Leave only after SurfaceFlinger acknowledged the transaction and WM matches the journal.
+        android.system.Os.execv("/system/bin/sh", new String[] {"sh", "-c", "exit 0"});
+    }
+
+    private static void verifyOverride(String label, String pattern, String expected) {
+        String state = Sys.exec("wm", label);
+        String physical = value(state, "Physical " + label, pattern);
+        String override = value(state, "Override " + label, pattern);
+        if (physical == null || !expected.equals(override == null ? "reset" : override))
+            throw new IllegalStateException("Recovery could not verify " + label);
     }
 
     static synchronized void restore() {

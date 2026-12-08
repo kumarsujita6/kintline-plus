@@ -79,6 +79,14 @@ jobs:
             adb logcat -b crash -d -t 100
             exit 1
           fi
+          if test -f release/Kintline-Plus-v1.0.0-beta.apk; then
+            adb uninstall com.kumarsujita6.kintlineplus.test
+            adb uninstall com.kumarsujita6.kintlineplus
+            adb install release/Kintline-Plus-v1.0.0-beta.apk
+            adb shell am start -W -n com.kumarsujita6.kintlineplus/.app.MainActivity | grep -F "Status: ok"
+            adb shell sh /sdcard/Android/data/com.kumarsujita6.kintlineplus/files/start.sh
+            adb shell sh /sdcard/Android/data/com.kumarsujita6.kintlineplus/files/recover.sh
+          fi
   publish:
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish Kintline Plus v1.0.0 Beta')
     needs: [android, emulator]
@@ -103,7 +111,8 @@ jobs:
           cd release
           sha256sum -c SHA256SUMS
           apk="Kintline-Plus-${RELEASE_TAG}.apk"
-          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk" | tee /tmp/kintline-signature
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 87c98f2d6ef787e38cc1b529bd088125080896f6ff9d4aa24d8a9c8bb9c4c5b2' /tmp/kintline-signature
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk" | grep -F "package: name='com.kumarsujita6.kintlineplus'"
       - name: Publish exact verified bytes
         env:

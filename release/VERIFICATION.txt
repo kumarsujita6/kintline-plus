@@ -1,4 +1,4 @@
-APK bytes 3068703 SHA-256 4e41dc2d537fa984d03226eb4e6245ff24772dd0a67152317cb92d8e4cc73f16
+APK bytes 3068703 SHA-256 0f858525a1d8a901540195f33cfcc174eae2f89ed0a291975082a91d8ebfd960
 package: name='com.kumarsujita6.kintlineplus' versionCode='3' versionName='1.0.0-beta-debug' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
 launchable-activity: name='com.kumarsujita6.kintlineplus.app.MainActivity'  label='' icon=''
 Verifies
