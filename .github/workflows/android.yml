@@ -104,6 +104,19 @@ jobs:
             adb shell am start -W -n com.kumarsujita6.kintlineplus/.app.MainActivity
             python3 tools/emulator-screens.py
             adb shell sh /sdcard/Android/data/com.kumarsujita6.kintlineplus/files/start.sh
+            {
+              echo "Android 16 AOSP emulator, screen on, signed candidate, engine active without defects."
+              echo "Single memory snapshots (KiB) and cumulative Android UI frame counters; these do not measure phone battery life."
+              adb shell dumpsys meminfo com.kumarsujita6.kintlineplus | grep -E 'TOTAL PSS|TOTAL RSS|Java Heap:|Native Heap:|Graphics:' || true
+              adb shell dumpsys gfxinfo com.kumarsujita6.kintlineplus | grep -E 'Total frames rendered:|Janky frames:|50th percentile:|95th percentile:' || true
+              engine_pid=$(adb shell pidof kintlineplus_eng | tr -d '\r')
+              if [[ "$engine_pid" =~ ^[0-9]+$ ]]; then
+                echo "Shell engine user + system CPU ticks at the beginning and end of five seconds"
+                adb shell cat "/proc/$engine_pid/stat" | awk '{print $14+$15}'
+                sleep 5
+                adb shell cat "/proc/$engine_pid/stat" | awk '{print $14+$15}'
+              fi
+            } > screenshots/EMULATOR-PERFORMANCE.txt
             adb shell sh /sdcard/Android/data/com.kumarsujita6.kintlineplus/files/recover.sh
             # Exercise the real Android JSON decoder with the legacy backup. The
             # test runner must share the disposable app build's signing certificate.
@@ -118,7 +131,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: aosp-screens
-          path: screenshots/*.png
+          path: screenshots/*
           if-no-files-found: error
   publish:
     if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish Kintline Plus v1.1.0 Beta')
@@ -154,7 +167,7 @@ jobs:
         run: |
           gh run download "$GITHUB_RUN_ID" -n aosp-screens -D screenshots
           gh release upload v1.0.0-beta LICENSE NOTICE ATTRIBUTIONS.md release/LEGACY-DEPENDENCIES.txt --clobber
-          gh release create "$RELEASE_TAG" "release/Kintline-Plus-${RELEASE_TAG}.apk" release/SHA256SUMS screenshots/*.png LICENSE NOTICE ATTRIBUTIONS.md --target "$GITHUB_SHA" --prerelease --title "Kintline Plus ${RELEASE_TAG%-beta} Beta" --notes-file docs/RELEASE.md
+          gh release create "$RELEASE_TAG" "release/Kintline-Plus-${RELEASE_TAG}.apk" release/SHA256SUMS screenshots/*.png screenshots/EMULATOR-PERFORMANCE.txt LICENSE NOTICE ATTRIBUTIONS.md --target "$GITHUB_SHA" --prerelease --title "Kintline Plus ${RELEASE_TAG%-beta} Beta" --notes-file docs/RELEASE.md
 
       - name: Verify published download and retain emulator captures in README
         env:

@@ -44,6 +44,8 @@ public final class BoundaryActivity extends Activity {
 
     private void build() {
         ScrollView scroll = new ScrollView(this);
+        Ui.insetMenu(scroll);
+        scroll.setBackgroundColor(Ui.BG);
         page = Ui.column(this);
         int pad = Ui.dp(this, 16);
         page.setPadding(pad, pad, pad, pad);

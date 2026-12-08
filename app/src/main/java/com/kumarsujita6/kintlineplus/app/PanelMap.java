@@ -28,7 +28,9 @@ final class PanelMap extends View {
     @Override protected void onDraw(Canvas c){
         float s=Math.min(getWidth()*.8f/width,getHeight()*.88f/height);
         c.save(); c.translate((getWidth()-width*s)/2,(getHeight()-height*s)/2);c.scale(s,s);
-        paint.setColor(0xff90afc4);c.drawRoundRect(-2/s,-2/s,width+2/s,height+2/s,7/s,7/s,paint);
+        float rim=Ui.dp(getContext(),2)/s;
+        paint.setColor(0xffb6d4df);
+        c.drawRoundRect(-rim,-rim,width+rim,height+rim,3*rim,3*rim,paint);
         paint.setColor(0xff071723);c.drawRoundRect(0,0,width,height,6/s,6/s,paint);
         if(box!=null){
             paint.setColor(0xff77dcca);c.drawRect(box.l,box.t,box.r,box.b,paint);

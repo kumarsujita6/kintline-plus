@@ -1,4 +1,4 @@
-b22a15356ec82a7e87d574da2c401708988420b0964b3ef783b8dc4fb6af5088  release/Kintline-Plus-v1.1.0-beta.apk
+d6909df99e1caea295e089d658d621473ba0ec9e47907d5e8b7d6025810ce1b4  release/Kintline-Plus-v1.1.0-beta.apk
 Verifies
 Verified using v1 scheme (JAR signing): false
 Verified using v2 scheme (APK Signature Scheme v2): true

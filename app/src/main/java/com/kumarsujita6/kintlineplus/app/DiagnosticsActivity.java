@@ -60,6 +60,8 @@ public final class DiagnosticsActivity extends Activity {
         int pad = Ui.dp(this, 16);
         box.setPadding(pad, pad, pad, pad);
         ScrollView scroll = new ScrollView(this);
+        Ui.insetMenu(scroll);
+        scroll.setBackgroundColor(Ui.BG);
         scroll.addView(box);
         setContentView(scroll);
         test = null;
@@ -190,7 +192,8 @@ public final class DiagnosticsActivity extends Activity {
         catch(Exception e){Toast.makeText(this,"Export failed",Toast.LENGTH_LONG).show();}
     }
     void add(LinearLayout box, String text, Runnable action) {
-        box.addView(Ui.button(this, text, 0xff39ff5a, false, v -> action.run()));
+        box.addView(Ui.button(this, text, 0xff78dbca, false, v -> action.run()));
+        box.addView(Ui.gap(this,6));
     }
 
     void apply() {

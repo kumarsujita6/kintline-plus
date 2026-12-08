@@ -57,7 +57,7 @@ final class Ui {
         int choice = themeChoice(a);
         boolean useLight = choice == 1 || (choice == 0 && night != Configuration.UI_MODE_NIGHT_YES);
         palette(useLight);
-        if (choice == 2) {
+        if (choice == 2 || (choice == 0 && !useLight)) {
             BG = 0xFF0B1622;
             WELL = 0xFF192938;
             RULE = 0xFF323232;
@@ -106,6 +106,21 @@ final class Ui {
     static final Typeface SANS = Typeface.create("sans-serif", Typeface.NORMAL);
     static final Typeface SANS_LIGHT = Typeface.create("sans-serif-light", Typeface.NORMAL);
     static final Typeface SANS_MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+
+    static void insetMenu(View root) {
+        root.setOnApplyWindowInsetsListener((view,insets)->{
+            android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.displayCutout());
+            view.setPadding(bars.left,bars.top,bars.right,bars.bottom);
+            return insets;
+        });
+    }
+
+    private static int controlAccent(Context c,int accent) {
+        if (android.os.Build.VERSION.SDK_INT>=31 && c.getSharedPreferences("appearance",0).getBoolean("dynamic",false))
+            return c.getColor(android.R.color.system_accent1_200);
+        return accent==0xff39ff5a?0xff78dbca:accent;
+    }
 
     static int dp(Context c, float v) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics()));
@@ -204,7 +219,7 @@ final class Ui {
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         b.setTextColor(primary ? Color.BLACK : TEXT);
         b.setStateListAnimator(null);
-        GradientDrawable bg = primary ? rect(accent, 0, 0, 16, c) : rect(BG, EDGE, 1, 16, c);
+        GradientDrawable bg = primary ? rect(controlAccent(c,accent), 0, 0, 16, c) : rect(BG, EDGE, 1, 16, c);
         b.setBackground(new RippleDrawable(ColorStateList.valueOf(primary ? 0x33000000 : RIPPLE), bg, null));
         int ph = dp(c, 16);
         b.setPadding(ph, 0, ph, 0);
@@ -225,7 +240,7 @@ final class Ui {
         sw.setChecked(on);
         int[][] states = {{android.R.attr.state_checked}, {}};
         sw.setThumbTintList(new ColorStateList(states, new int[] {Color.BLACK, 0xFF8A8A8A}));
-        sw.setTrackTintList(new ColorStateList(states, new int[] {accent, TRACK}));
+        sw.setTrackTintList(new ColorStateList(states, new int[] {controlAccent(c,accent), TRACK}));
         sw.setTrackTintMode(android.graphics.PorterDuff.Mode.SRC);
         sw.setPadding(0, dp(c, 8), 0, dp(c, 8));
         return sw;
@@ -248,7 +263,7 @@ final class Ui {
         Runnable repaint = () -> {
             for (int i = 0; i < bs.length; i++) {
                 boolean on = i == sel[0];
-                bs[i].setBackgroundColor(on ? accent : Color.TRANSPARENT);
+                bs[i].setBackgroundColor(on ? controlAccent(c,accent) : Color.TRANSPARENT);
                 bs[i].setTextColor(on ? Color.BLACK : SUB);
             }
         };
