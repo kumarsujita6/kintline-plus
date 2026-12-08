@@ -63,6 +63,7 @@ final class Engine implements Link.Handler, TouchReader.Sink, ImeWatcher.Callbac
     private IBinder token;
     private Link link;
     private TouchReader touch;
+    private ImeWatcher keyboardWatcher;
 
     // Guarded by `lock`.
     private Geometry geo;
@@ -117,7 +118,8 @@ final class Engine implements Link.Handler, TouchReader.Sink, ImeWatcher.Callbac
         if (touch != null) touch.start();
         else Log.w("no touchscreen found; panel taps and dead-zone fill are off");
         try {
-            if (!new ImeWatcher(this).start()) Log.w("keyboard mode switching is off");
+            keyboardWatcher = new ImeWatcher(this);
+            if (!keyboardWatcher.start()) Log.w("keyboard mode switching is off");
         } catch (LinkageError unsupported) {
             Log.w("IME listener unavailable on this firmware");
         }
