@@ -80,9 +80,13 @@ public final class DisplaySmoke extends Instrumentation {
             next.layout.defects.add(new Layout.Defect(0,w/3-1,w/3-1,w));next.layout.density=-1;next.enabled=true;
             File staging=new File(dir,"candidate");next.save(staging);Layout.Box box=next.layout.resolve(w,h);
             String expected="Override size: "+box.width()+"x"+box.height();
+            String enginePid = shell("pidof kintlineplus_eng");
             step("Temporary two-edge preview and automatic rollback");request(Proto.PREVIEW);
+            await("First preview never became active",22,()->request((byte)'?')==1);
             await("Reduced dimensions absent",22,()->shell("wm size").contains(expected));
             await("Preview did not expire",40,()->shell("wm size").equals(sizeBefore)&&shell("wm density").equals(densityBefore));
+            if(enginePid.isEmpty() || !enginePid.equals(shell("pidof kintlineplus_eng")))
+                throw new AssertionError("Engine exited during rollback");
             step("Confirm another preview");request(Proto.PREVIEW);await("Preview unavailable",22,()->request((byte)'?')==1);
             request(Proto.KEEP);await("Confirmation not persisted",15,()->Conf.load(Settings.dir(ctx)).enabled);
             step("Keyboard open and close, two cycles");testKeyboard(expected);

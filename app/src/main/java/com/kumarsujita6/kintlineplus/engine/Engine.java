@@ -1335,19 +1335,33 @@ final class Engine implements Link.Handler, TouchReader.Sink, ImeWatcher.Callbac
                 c.drawColor(Color.BLACK);
                 Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
                 ink.setColor(Color.WHITE);
-                ink.setTextAlign(Paint.Align.CENTER);
+                ink.setStyle(Paint.Style.STROKE);
+                ink.setStrokeCap(Paint.Cap.ROUND);
                 boolean horizontal = r.width() >= r.height();
                 float slot = (horizontal ? r.width() : r.height()) / 4f;
-                ink.setTextSize(
-                        Math.min(48, Math.min(slot / 5f, Math.min(r.width(), r.height()) / 2f)));
-                String[] labels = {"Back", "Home", "Recent", "Hold: restore"};
-                for (int i = 0; i < 4; i++)
-                    c.drawText(
-                            labels[i],
-                            horizontal ? (i + 0.5f) * slot : r.width() / 2f,
-                            (horizontal ? r.height() / 2f : (i + 0.5f) * slot)
-                                    - (ink.ascent() + ink.descent()) / 2,
-                            ink);
+                float radius = Math.min(24f, Math.min(slot, Math.min(r.width(), r.height())) * .23f);
+                ink.setStrokeWidth(Math.max(1f, radius * .14f));
+                for (int i = 0; i < 4; i++) {
+                    float x = horizontal ? (i + .5f) * slot : r.width() / 2f;
+                    float y = horizontal ? r.height() / 2f : (i + .5f) * slot;
+                    switch (i) {
+                        case 0:
+                            c.drawLine(x + radius / 2, y - radius, x - radius / 2, y, ink);
+                            c.drawLine(x - radius / 2, y, x + radius / 2, y + radius, ink);
+                            break;
+                        case 1:
+                            c.drawCircle(x, y, radius, ink);
+                            break;
+                        case 2:
+                            c.drawRoundRect(x - radius, y - radius, x + radius, y + radius,
+                                    radius / 4, radius / 4, ink);
+                            break;
+                        default:
+                            c.drawArc(x - radius, y - radius, x + radius, y + radius,
+                                    -56f, 292f, false, ink);
+                            c.drawLine(x, y - radius * 1.2f, x, y, ink);
+                    }
+                }
             } finally {
                 controls.surface.unlockCanvasAndPost(c);
             }

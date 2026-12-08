@@ -76,6 +76,7 @@ jobs:
           timeout 210 adb shell am instrument -w -r com.kumarsujita6.kintlineplus.test/com.kumarsujita6.kintlineplus.app.DisplaySmoke | tee /tmp/kintline-result
           if ! grep -F 'Display smoke test passed' /tmp/kintline-result; then
             adb shell 'tail -80 /data/local/tmp/kintlineplus-engine.log'
+            adb logcat -b crash -d -t 100
             exit 1
           fi
   publish:
