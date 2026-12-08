@@ -155,3 +155,19 @@ jobs:
           gh run download "$GITHUB_RUN_ID" -n aosp-screens -D screenshots
           gh release upload v1.0.0-beta LICENSE NOTICE ATTRIBUTIONS.md --clobber
           gh release create "$RELEASE_TAG" "release/Kintline-Plus-${RELEASE_TAG}.apk" release/SHA256SUMS screenshots/*.png LICENSE NOTICE ATTRIBUTIONS.md --target "$GITHUB_SHA" --prerelease --title "Kintline Plus ${RELEASE_TAG%-beta} Beta" --notes-file docs/RELEASE.md
+
+      - name: Verify published download and retain emulator captures in README
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="Kintline-Plus-${RELEASE_TAG}.apk"
+          gh release download "$RELEASE_TAG" -p "$apk" -D downloaded
+          cmp "downloaded/$apk" "release/$apk"
+          sha256sum "downloaded/$apk"
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            mkdir -p docs/media/screens
+            cp screenshots/*.png docs/media/screens/
+            git add docs/media/screens
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Add actual Android 16 emulator screenshots for v1.1'
+            git push origin HEAD:main
+          fi

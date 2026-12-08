@@ -176,6 +176,8 @@ public final class PanelService extends Service implements EngineLink.Listener, 
     public void onDestroy() {
         instance = null;
         engineConnected = false;
+        lastGeometry = null;
+        DisplayTile.changed(this);
         NotifListener.unwatch(this);
         mediaWatch.stop();
         try {
@@ -544,6 +546,7 @@ public final class PanelService extends Service implements EngineLink.Listener, 
         conf = Settings.conf(this);
         conf.enabled = false;
         Settings.save(this, conf);
+        DisplayTile.changed(this);
         updateNotification();
     }
 

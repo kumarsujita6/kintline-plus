@@ -149,6 +149,14 @@ public final class MainActivity extends Activity {
         content.setPadding(pad,pad,pad,pad);
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(Ui.maxWidth(this),-2);
         cp.gravity=Gravity.CENTER_HORIZONTAL; root.addView(content,cp);
+        LinearLayout currentContent=content;
+        root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
+            int target=Math.min(r-l,Ui.dp(this,640));
+            if (target>0 && currentContent.getLayoutParams().width!=target) currentContent.post(()->{
+                LinearLayout.LayoutParams sz=(LinearLayout.LayoutParams)currentContent.getLayoutParams();
+                if (sz.width!=target){sz.width=target;currentContent.setLayoutParams(sz);}
+            });
+        });
         sectionNo=0;
         TextView title=Ui.text(this,page==0?"Kintline Plus":PAGES[page],31,Ui.TEXT,Ui.SANS_MEDIUM);
         title.setPadding(0,pad,0,pad); content.addView(title);
@@ -204,21 +212,39 @@ public final class MainActivity extends Activity {
             action(about,"Attribution, privacy and licences",false,()->open(GuideActivity.About.class));
             action(about,"Check GitHub Releases",false,()->open(UpdatesActivity.class));
         }
-        LinearLayout nav=Ui.row(this);nav.setBackgroundColor(Ui.WELL);
-        int width=getResources().getConfiguration().screenWidthDp;
-        if(width<330) {
-            ButtonMenu.add(this,shell,PAGES,page,which->{page=which;build();});
-        } else {
-            shell.addView(nav);
-            for(int i=0;i<PAGES.length;i++){
-                final int idx=i;
-                TextView item=Ui.text(this,PAGES[i],13,i==page?Ui.ink(tint()):Ui.SUB,Ui.SANS_MEDIUM);
-                item.setGravity(Gravity.CENTER);item.setMinHeight(Ui.dp(this,56));item.setSelected(i==page);
-                item.setOnClickListener(v->{page=idx;build();});
-                nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));
-            }
+        LinearLayout navigation = Ui.column(this);
+        navigation.setBackgroundColor(Ui.WELL);
+        shell.addView(navigation);
+        // WM overrides and multi-window changes can resize this activity without resuming it.
+        // Use the measured content width so the navigation always fits the actual window.
+        navigation.addOnLayoutChangeListener((view,left,top,right,bottom,oldLeft,oldTop,oldRight,oldBottom)->{
+            boolean narrow=right-left < Ui.dp(this,360);
+            if (!Boolean.valueOf(narrow).equals(navigation.getTag()))
+                navigation.post(()->renderNavigation(navigation,narrow));
+        });
+        renderNavigation(navigation,getResources().getConfiguration().screenWidthDp < 360);
+        setContentView(shell);
+        updateStatus();
+    }
+
+    private void renderNavigation(LinearLayout host, boolean narrow) {
+        host.setTag(narrow);
+        host.removeAllViews();
+        if (narrow) {
+            ButtonMenu.add(this,host,PAGES,page,selected->{page=selected;build();});
+            return;
         }
-        setContentView(shell); updateStatus();
+        LinearLayout row=Ui.row(this);
+        host.addView(row);
+        for (int i=0;i<PAGES.length;i++) {
+            final int index=i;
+            TextView item=Ui.text(this,PAGES[i],13,i==page?Ui.ink(tint()):Ui.SUB,Ui.SANS_MEDIUM);
+            item.setGravity(Gravity.CENTER);
+            item.setMinHeight(Ui.dp(this,56));
+            item.setSelected(i==page);
+            item.setOnClickListener(v->{page=index;build();});
+            row.addView(item,new LinearLayout.LayoutParams(0,-2,1));
+        }
     }
     private void preference(LinearLayout group,String label,String key){
         android.content.SharedPreferences p=getSharedPreferences("appearance",0);

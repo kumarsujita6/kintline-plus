@@ -22,6 +22,8 @@ Move Android into the healthy part of a damaged phone display, preserve its prop
 
 Images are actual captures of the signed beta on an Android 16 AOSP emulator, taken with the engine stopped. Device names and touch behaviour on One UI may differ.
 
+<img alt="Home dashboard on Android 16" width="205" src="https://raw.githubusercontent.com/kumarsujita6/kintline-plus/main/docs/media/screens/home.png"> <img alt="Display calibration section" width="205" src="https://raw.githubusercontent.com/kumarsujita6/kintline-plus/main/docs/media/screens/display.png"> <img alt="Dashboard with compact navigation" width="155" src="https://raw.githubusercontent.com/kumarsujita6/kintline-plus/main/docs/media/screens/home-narrow.png">
+
 [Home](https://github.com/kumarsujita6/kintline-plus/releases/download/v1.1.0-beta/home.png) · [Display](https://github.com/kumarsujita6/kintline-plus/releases/download/v1.1.0-beta/display.png) · [Touch diagnostics](https://github.com/kumarsujita6/kintline-plus/releases/download/v1.1.0-beta/touch.png) · [Narrow Home](https://github.com/kumarsujita6/kintline-plus/releases/download/v1.1.0-beta/home-narrow.png)
 
 ## First use on a Galaxy S22 Ultra
