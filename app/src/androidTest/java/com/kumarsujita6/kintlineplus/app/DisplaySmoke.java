@@ -92,9 +92,16 @@ public final class DisplaySmoke extends Instrumentation {
             request(Proto.KEEP);await("Confirmation not persisted",15,()->Conf.load(Settings.dir(ctx)).enabled);
             step("Keyboard open and close, two cycles");testKeyboard(expected);
             step("Kill the engine; verify independent guardian");
-            shell("kill -KILL $(pidof kintlineplus_eng)");
+            String killPid = shell("pidof kintlineplus_eng");
+            if (!killPid.matches("[1-9][0-9]*") || !killPid.equals(enginePid))
+                throw new AssertionError("Engine PID changed before kill");
+            String journalQuery = "find /data/local/tmp -maxdepth 1 -name kintlineplus-undo.sh";
+            if (!shell(journalQuery).endsWith("/kintlineplus-undo.sh"))
+                throw new AssertionError("Recovery journal absent before kill");
+            shell("kill -9 " + killPid);
+            await("Engine did not exit after SIGKILL",5,()->shell("pidof kintlineplus_eng").isEmpty());
             await("Guardian did not restore display",40,()->shell("wm size").equals(sizeBefore)&&shell("wm density").equals(densityBefore)
-                && shell("test -f /data/local/tmp/kintlineplus-undo.sh && echo present").isEmpty());
+                && shell(journalQuery).isEmpty() && !new File(dir, Conf.RECOVERY_MARKER).isFile());
             passed=true;result.putString("stream","Display smoke test passed\n");
         }catch(Throwable e){result.putString("stream","Display smoke test failed: "+e+"\n");}
         finally{
