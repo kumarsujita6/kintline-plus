@@ -56,7 +56,12 @@ jobs:
       - name: Disposable AOSP device
         run: |
           sdkmanager 'emulator' 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0' 'system-images;android-36;default;x86_64'
-          echo no | avdmanager create avd -n beta -k 'system-images;android-36;default;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/kintline-avds"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n beta -p "$ANDROID_AVD_HOME/beta.avd" -k 'system-images;android-36;default;x86_64'
+          test -s "$ANDROID_AVD_HOME/beta.avd/config.ini"
+          printf '%s\n' 'avd.ini.encoding=UTF-8' "path=$ANDROID_AVD_HOME/beta.avd" 'target=android-36' > "$ANDROID_AVD_HOME/beta.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx beta
           sudo setfacl -m "u:$USER:rw" /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -avd beta -no-window -no-audio -no-snapshot -gpu swiftshader -no-boot-anim > /tmp/android-emulator.log 2>&1 &
           trap 'adb emu kill || true' EXIT
@@ -68,7 +73,7 @@ jobs:
           ./gradlew assembleDebug assembleDebugAndroidTest
           adb install -t app/build/outputs/apk/debug/app-debug.apk
           adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-          adb shell am instrument -w -r com.kumarsujita6.kintlineplus.test/com.kumarsujita6.kintlineplus.app.DisplaySmoke | tee /tmp/kintline-result
+          timeout 210 adb shell am instrument -w -r com.kumarsujita6.kintlineplus.test/com.kumarsujita6.kintlineplus.app.DisplaySmoke | tee /tmp/kintline-result
           if ! grep -F 'Display smoke test passed' /tmp/kintline-result; then
             adb shell 'tail -80 /data/local/tmp/kintlineplus-engine.log'
             exit 1
