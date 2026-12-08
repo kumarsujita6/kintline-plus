@@ -24,6 +24,8 @@ A separate instrumented emulator suite exercises unconfirmed rollback, persisten
 adb shell am instrument -w -r com.kumarsujita6.kintlineplus.test/com.kumarsujita6.kintlineplus.app.DisplaySmoke
 ```
 
+The Android 16 AOSP run passed on the release commit. It verified the two-edge preview, automatic rollback, saved confirmation, two Full keyboard open/close cycles and guardian recovery after SIGKILL. CI also installed the exact release APK on a clean app installation and started and stopped its shell engine. The AVD had no detected raw touchscreen. Device-level edge replay, S Pen and Samsung Keyboard remain physical tests. [Run results](https://github.com/kumarsujita6/kintline-plus/actions/runs/47987267423) · [APK verification report](../release/VERIFICATION.txt)
+
 ## Remaining limits
 
 * Samsung finger edge rejection, S Pen hover and pressure, Samsung Keyboard, Gboard, lock-screen PIN, fingerprint, Camera, AOD and the listed third-party apps need physical testing. The target phone was not attached.

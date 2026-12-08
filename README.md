@@ -2,6 +2,10 @@
 
 A personal Android beta for moving the system interface away from a damaged display edge. The starting point is Poelys's Apache 2.0 Kintline, commit `c26bf66cba34b51e10e2d9abf10357e1cb316d9b`. The app ID is `com.kumarsujita6.kintlineplus`. Both apps can be installed. Use one display engine at a time. This project has no affiliation with Samsung or the upstream developer.
 
+[Download the signed beta APK](https://github.com/kumarsujita6/kintline-plus/releases/download/v1.0.0-beta/Kintline-Plus-v1.0.0-beta.apk) · [Release and checksum](https://github.com/kumarsujita6/kintline-plus/releases/tag/v1.0.0-beta)
+
+The Android 16 emulator verified preview expiry, saved confirmation, two Full keyboard cycles and recovery after the shell engine was killed. The same CI run separately installed the published APK, opened its dashboard and exercised its activation and recovery scripts. Curved-edge finger and S Pen accuracy still require a physical Galaxy test. [Verification run](https://github.com/kumarsujita6/kintline-plus/actions/runs/47987267423)
+
 ## First use on a Galaxy S22 Ultra
 
 1. Keep an authorised USB debugging connection available for your first test. Turn off the original Kintline strip, then stop its engine from its Advanced settings. Choose your usual Samsung display resolution.
