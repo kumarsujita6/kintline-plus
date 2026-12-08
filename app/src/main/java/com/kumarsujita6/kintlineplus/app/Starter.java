@@ -26,6 +26,10 @@ public final class Starter {
     }
 
     /** /storage/emulated/0/... as seen by the shell user is the same as /sdcard/... */
+    static String recoveryCommand(Context context) {
+        return "adb shell sh " + new File(scriptPathForShell(context)).getParent() + "/recover.sh";
+    }
+
     public static String scriptPathForShell(Context c) {
         String p = new File(Settings.dir(c), SCRIPT).getAbsolutePath();
         return p.replaceFirst("^/storage/emulated/0/", "/sdcard/");

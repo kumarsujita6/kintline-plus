@@ -32,7 +32,7 @@ adb shell am instrument -w -r com.kumarsujita6.kintlineplus.test/com.kumarsujita
 * This beta offers natural rotation and full display in landscape. Separate landscape calibration, forced portrait, per-app custom saved geometry and direct Shizuku integration are pending. rish uses the standard shell launcher.
 * Colour masks cannot electrically disable a damaged panel column. Diagnostic refresh-rate selection is a window preference. Hardware may choose another rate.
 * The recovery snapshot records the display manager's reported projection. Another private compositor overriding that independently cannot be reconstructed. Loss of ADB or power may require recovery at the next shell session.
-* The interface follows system light or dark appearance; dark uses OLED black. It does not have a separate three-way theme selector. Exact hardware evdev coordinates are not displayed in the app. The grid labels Android screen and local coordinates.
+* The dashboard offers System, Light, Dark and AMOLED black themes. Exact hardware evdev coordinates are not displayed in the app. The grid labels Android screen and local coordinates.
 
 The upstream open S21 FE report covers unresponsive buttons, rounded corners, duplicate cutouts and Camera launch. The upstream Samsung discovery change is included. Those observations do not establish the cause on an S22 Ultra.
 

@@ -9,7 +9,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.Properties;
 
 /**
@@ -23,6 +22,7 @@ import java.util.Properties;
 public final class Conf {
     public static final String PACKAGE = "com.kumarsujita6.kintlineplus";
     public static final String FILE = "kintlineplus.conf";
+    public static final String RECOVERY_MARKER = "recovery-pending";
     public static final String DEFAULT_DIR = "/sdcard/Android/data/" + PACKAGE + "/files";
 
     /** Which physical edge (in the phone's natural, upright orientation) the dead strip is on. */
@@ -163,12 +163,18 @@ public final class Conf {
         p.setProperty("videopos", String.valueOf(videoPos));
         p.setProperty("videoloop", String.valueOf(videoLoop));
         p.setProperty("aod", String.valueOf(aod));
-        dir.mkdirs();
-        File tmp = new File(dir, FILE + ".tmp");
-        try (OutputStream out = new FileOutputStream(tmp)) {
-            p.store(out, "Kintline settings (written by the app, read by the engine)");
+        if (!dir.isDirectory() && !dir.mkdirs() && !dir.isDirectory())
+            throw new IOException("Cannot create configuration directory");
+        File tmp = File.createTempFile(FILE, ".tmp", dir);
+        try {
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                p.store(out, "Kintline Plus settings");
+                out.getFD().sync();
+            }
+            if (!tmp.renameTo(new File(dir, FILE))) throw new IOException("Cannot commit configuration");
+        } finally {
+            if (tmp.exists()) tmp.delete();
         }
-        if (!tmp.renameTo(new File(dir, FILE))) throw new IOException("rename failed");
     }
 
     private static int intOf(Properties p, String k, int def) {

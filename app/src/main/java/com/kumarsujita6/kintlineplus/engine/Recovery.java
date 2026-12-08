@@ -101,7 +101,8 @@ public final class Recovery {
                 p);
     }
 
-    void journal(boolean changeDensity) {
+    void journal(boolean changeDensity, File appDirectory) {
+        File marker = new File(appDirectory, com.kumarsujita6.kintlineplus.shared.Conf.RECOVERY_MARKER);
         if (FILE.exists()) throw new IllegalStateException("Pending recovery");
         Rect a = projection.layerStack, b = projection.display;
         String args =
@@ -138,7 +139,7 @@ public final class Recovery {
                         + Recovery.class.getName()
                         + " "
                         + args
-                        + "\n";
+                        + "\nrm -f '" + marker.getAbsolutePath().replace("'", "'\\''") + "'\n";
         File tmp = new File(FILE.getPath() + ".tmp");
         try (FileOutputStream out = new FileOutputStream(tmp)) {
             out.write(script.getBytes(StandardCharsets.UTF_8));
@@ -147,6 +148,12 @@ public final class Recovery {
             throw new IllegalStateException("Cannot save recovery journal", e);
         }
         if (!tmp.renameTo(FILE)) throw new IllegalStateException("Cannot commit recovery journal");
+        try {
+            if (!marker.createNewFile() && !marker.isFile())
+                throw new IOException("Invalid recovery marker");
+        } catch (IOException e) {
+            throw new IllegalStateException("Cannot mark the recovery state", e);
+        }
     }
 
     public static void main(String[] args) throws Exception {

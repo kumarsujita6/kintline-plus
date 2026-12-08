@@ -150,8 +150,17 @@ public final class MainActivity extends Activity {
         colourCard();
         messagesCard();
         keyboardCard();
+        LinearLayout appearance = section("Appearance");
+        int selected = Ui.themeChoice(this);
+        appearance.addView(Ui.button(this, Ui.THEMES[selected], conf.accent, false, v ->
+            new AlertDialog.Builder(this).setTitle("App appearance")
+                .setSingleChoiceItems(Ui.THEMES, selected, (dialog, which) -> {
+                    Ui.chooseTheme(this, which);
+                    dialog.dismiss();
+                    recreate();
+                }).setNegativeButton("Cancel", null).show()));
         advanced();
-        TextView foot = Ui.mono(this, "KINTLINE " + version() + " · OPEN SOURCE · BY POELYS", 10, Ui.FAINT);
+        TextView foot = Ui.mono(this, "KINTLINE PLUS " + version() + " · BASED ON KINTLINE BY POELYS", 10, Ui.FAINT);
         foot.setLetterSpacing(0.16f);
         foot.setPadding(0, Ui.dp(this, 8), 0, 0);
         content.addView(foot);
@@ -569,18 +578,18 @@ public final class MainActivity extends Activity {
         startSteps(section("Engine", body));
 
         LinearLayout safe = section("If something looks wrong", body);
-        safe.addView(Ui.body(this, "Hold the power dots at the end of the strip for a second and the screen goes back to normal. "
-                + "Kintline also restores the screen by itself if it stops, crashes, or the phone shuts down. "
-                + "From a computer, this always works:"));
-        safe.addView(Ui.command(this, "adb shell wm size reset", conf.accent));
+        safe.addView(Ui.body(this, "Hold the power dots for one second to restore your display. "
+                + "If the screen is inaccessible, run the recovery command from an authorised computer."
+                ));
+        safe.addView(Ui.command(this, Starter.recoveryCommand(this), conf.accent));
         safe.addView(Ui.gap(this, 12));
         safe.addView(Ui.button(this, "Stop the engine", conf.accent, false, v -> io.execute(() -> {
             boolean ok = PanelService.command(Proto.QUIT) || EngineLink.oneShot(conf, Proto.QUIT);
-            main.post(() -> Toast.makeText(this, ok ? "Engine stopped, screen restored" : "The engine is not running",
+            main.post(() -> Toast.makeText(this, ok ? "Engine shutdown requested" : "The engine is not running",
                     Toast.LENGTH_SHORT).show());
         })));
 
-        safe.addView(Ui.command(this,"adb shell sh "+Starter.scriptPathForShell(this).replace("start.sh","recover.sh"),conf.accent));
+
         LinearLayout priv = section("Privacy", body);
         priv.addView(Ui.body(this, "Kintline collects nothing. No accounts, analytics, ads or tracking, and no backups to "
                 + "the cloud. Notifications are shown on the strip and kept only in memory. Your pictures and videos "
@@ -597,10 +606,10 @@ public final class MainActivity extends Activity {
         EngineLink.Geometry g = PanelService.lastGeometry;
         String head, s;
         int lamp;
-        if (!engineAlive && BootReceiver.screenLeftNarrowed(this)) {
-            head = "ENGINE OFF · SCREEN STILL NARROWED";
-            s = "The engine stopped while the strip was on (a restart, or USB debugging switched off). Start it again, "
-                    + "or restore the normal screen from a computer: adb shell wm size reset";
+        if (!engineAlive && BootReceiver.recoveryPending(this)) {
+            head = "RECOVERY REQUIRED";
+            s = "A display recovery is pending. From an authorised computer run "
+                    + Starter.recoveryCommand(this);
             lamp = 0xFFFF3B30;
         } else if (!engineAlive) {
             head = "ENGINE OFF";

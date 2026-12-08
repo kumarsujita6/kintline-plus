@@ -41,10 +41,29 @@ final class Ui {
         palette(false);
     }
 
+    static final String[] THEMES = {"System", "Light", "Dark", "AMOLED black"};
+
+    static int themeChoice(Context context) {
+        return context.getSharedPreferences("appearance", Context.MODE_PRIVATE).getInt("theme", 0);
+    }
+
+    static void chooseTheme(Context context, int choice) {
+        context.getSharedPreferences("appearance", Context.MODE_PRIVATE).edit().putInt("theme", choice).apply();
+    }
+
     /** Picks the palette for the phone's dark or light mode and colours the system bars to match. */
     static void apply(Activity a) {
         int night = a.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        palette(night != Configuration.UI_MODE_NIGHT_YES);
+        int choice = themeChoice(a);
+        boolean useLight = choice == 1 || (choice == 0 && night != Configuration.UI_MODE_NIGHT_YES);
+        palette(useLight);
+        if (choice == 2) {
+            BG = 0xFF151515;
+            WELL = 0xFF202020;
+            RULE = 0xFF323232;
+        }
+        if (choice != 0) a.setTheme(useLight ? android.R.style.Theme_DeviceDefault_Light_NoActionBar
+                : android.R.style.Theme_DeviceDefault_NoActionBar);
         Window w = a.getWindow();
         w.getDecorView(); // makes the window's views now, so its insets controller exists
         w.setStatusBarColor(BG);

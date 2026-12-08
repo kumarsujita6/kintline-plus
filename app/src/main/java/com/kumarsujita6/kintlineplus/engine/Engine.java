@@ -264,7 +264,7 @@ final class Engine implements Link.Handler, TouchReader.Sink, ImeWatcher.Callbac
         }
         try {
             baseline = Recovery.capture(d);
-            baseline.journal(conf.layout.density != 0);
+            baseline.journal(conf.layout.density != 0, dir);
             if (conf.layout.density != 0) {
                 int dpi = conf.layout.density;
                 if (dpi == -1)
