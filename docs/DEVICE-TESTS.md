@@ -34,3 +34,12 @@ adb shell 'grep -E "touchscreen |axis range|logical size|transition|restore|proj
 ```
 
 Share the relevant rows and describe whether the far-right test failed with native touch, with compatibility enabled, or both. For a corner, include portrait or landscape, finger or S Pen, and the target that failed. Remove device identifiers from the viewport output before sharing publicly. Keep the pairing config, signing key, complete system dumps, notification contents and unsolicited live touch traces private.
+
+## v1.1 release checks
+
+1. Follow MIGRATION.md while v1.0 is still installed. Compare each original endpoint, ratio, density, keyboard mode and bottom margin to the imported preview.
+2. Compare Home, Display, Touch, Customise and Settings on the full panel and your narrow rectangle. Open the Sections chooser at the narrowest width. Check larger text, light, dark and AMOLED mode.
+3. Run the eight guided targets once in native mode. If the right target registers no event, hold the centre to record it. Compare a second run with Samsung compatibility. Use a finger first, then the S Pen. Export the totals only if you choose to share them.
+4. Save Daily and Reading profiles. Test rename, duplicate, export/import, reuse physical defects, manual override, cancellation, timeout and confirmation.
+5. Add the Reduced display tile through Android's tile editor. Check engine inactive, unconfigured, enabled and full-screen keyboard states. Use it to restore after closing the IME. Verify hardware Back and the ADB recovery command independently.
+6. Place a single-pixel diagnostic mask at each of the two real defects. Test keyboard typing with masks switched on and off. Check steady grey/black at comfortable brightness, then exit to restore window defaults.

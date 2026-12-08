@@ -74,7 +74,7 @@ final class Geometry {
         for (int i = 0; i < masks.length; i++) {
             Layout.Defect d = conf.layout.defects.get(i);
             boolean vertical = d.edge < 2;
-            int n = vertical ? natW : natH, a = d.start(n), b = d.end(n) + 1;
+            int n = vertical ? natW : natH, a = d.maskStart(n), b = d.maskEnd(n);
             masks[i] = toOriented(vertical ? new Rect(a, 0, b, natH) : new Rect(0, a, natW, b));
         }
         // Filled only from the system's reported default-display frame after wm size settles.

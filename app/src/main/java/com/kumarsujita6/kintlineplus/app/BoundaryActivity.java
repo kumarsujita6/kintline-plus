@@ -67,6 +67,8 @@ public final class BoundaryActivity extends Activity {
                                     c.layout.safety = integer(v, 0, 256);
                                     build();
                                 }));
+        button("Recommended fit · top right",()->{c.layout.ratio=0;c.layout.place=0;build();});
+        button("Reset selected manual boundary",()->setMargin(0));
         label("Screen boundaries");
         page.addView(
                 Ui.choices(
@@ -234,6 +236,8 @@ public final class BoundaryActivity extends Activity {
                                     c.layout.offsetY = dy;
                                     build();
                                 }));
+        button("Rollback timer · "+c.layout.rollback+" seconds",()->
+                number("Preview duration (10 to 60 seconds)",c.layout.rollback,s->{c.layout.rollback=integer(s,10,60);build();}));
         label("Display density");
         button(
                 c.layout.density == 0
@@ -252,7 +256,7 @@ public final class BoundaryActivity extends Activity {
                                     build();
                                 }));
         button(
-                "Preview for 20 seconds",
+                "Preview for "+c.layout.rollback+" seconds",
                 () -> {
                     try {
                         c.layout.resolve(w, h);
@@ -261,7 +265,7 @@ public final class BoundaryActivity extends Activity {
                         c.enabled = true;
                         c.save(draftDir(this));
                         c.save(new File(Settings.dir(this), "candidate"));
-                        startActivity(new Intent(this, TrialActivity.class));
+                        startActivity(new Intent(this, TrialActivity.class).putExtra("profile",getIntent().getStringExtra("profile")));
                     } catch (Exception e) {
                         message(e.getMessage());
                     }
@@ -361,9 +365,16 @@ public final class BoundaryActivity extends Activity {
                     v ->
                             new AlertDialog.Builder(this)
                                     .setItems(
-                                            new String[] {"Adjust markers", "Remove band"},
+                                            new String[] {"Adjust markers", "Configure mask", "Remove band"},
                                             (dlg, j) -> {
                                                 if (j == 0) editDefect(idx);
+                                                else if(j==1) number("Mask: on/off, offset px, extra px per side, RGB hex",
+                                                    (d.maskOn?"on":"off")+","+d.maskOffset+","+d.maskPadding+","+String.format(java.util.Locale.ROOT,"%06X",d.maskColor&0xffffff),s->{
+                                                        String[] m=s.trim().split(",");
+                                                        if(m.length!=4||!m[0].matches("on|off")||!m[3].matches("[a-fA-F0-9]{6}"))throw new IllegalArgumentException();
+                                                        int shift=integer(m[1].trim(),-512,512),pad=integer(m[2].trim(),0,256);
+                                                        d.maskOn=m[0].equals("on");d.maskOffset=shift;d.maskPadding=pad;d.maskColor=0xff000000|Integer.parseInt(m[3],16);
+                                                    });
                                                 else {
                                                     c.layout.defects.remove(idx);
                                                     listDefects();

@@ -511,6 +511,7 @@ public final class PanelService extends Service implements EngineLink.Listener, 
     @Override
     public void onEngine(boolean connected) {
         engineConnected = connected;
+        DisplayTile.changed(this);
         if (connected) {
             lastConnected = SystemClock.uptimeMillis();
             link.action(hot ? Proto.A_THERMAL_HOT : Proto.A_THERMAL_OK);
@@ -528,6 +529,7 @@ public final class PanelService extends Service implements EngineLink.Listener, 
         lastScreenOn = g.screenOn;
         geo = g;
         lastGeometry = g;
+        DisplayTile.changed(this);
         if (wokeUp) {
             if (pendingFlashAt != 0 && SystemClock.uptimeMillis() - pendingFlashAt < 10_000) main.postDelayed(this::startFlash, 250);
             pendingFlashAt = 0;

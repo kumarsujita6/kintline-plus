@@ -1,0 +1,11 @@
+# Moving from the published v1.0 beta
+
+Android rejects an in-place install. The v1.0 APK used certificate `87c98f2d6ef787e38cc1b529bd088125080896f6ff9d4aa24d8a9c8bb9c4c5b2`. The private backup available for v1.1 has certificate `75b65895714647a7aea35e7dd17072c04d1d6c29a19f98e04180c4d9ddb15c91`. Both APKs use the same package ID. A larger version code cannot change Android's signer check. You may keep using v1.0.
+
+1. Keep v1.0 installed. Open it once. Connect one authorised USB or wireless ADB device. Download [backup-v1.py](../tools/backup-v1.py). On the computer run `python3 backup-v1.py kintline-profile.json` (on Windows use `py`). The tool reads the confirmed configuration and writes a new local file. It omits the pairing token, paths and scripts. It refuses to overwrite an existing backup.
+2. Open the JSON on your computer. Check the defect count, endpoint/reference tuples, four margins, keyboard setting and aspect selection. An unapplied draft, files used as backgrounds, exact shortcut lists, theme preferences and notification permission need separate attention. Keep the original image/video files and note your choices. Copy the JSON outside the app's data directory with `adb push kintline-profile.json /sdcard/Download/kintline-profile.json`. Keep the computer copy.
+3. Restore the full screen **while v1.0 is still installed**. Run `adb shell sh /sdcard/Android/data/com.kumarsujita6.kintlineplus/files/recover.sh`. Check the screen, `adb shell wm size` and `adb shell wm density`. If the backup or recovery fails, keep v1.0 and troubleshoot first.
+4. When ready, manually uninstall Kintline Plus from Android settings. Uninstall removes its private data. Install the verified v1.1 APK, open it once, then activate its engine using the command on Home.
+5. Open **Customise → Manage saved profiles → Import JSON**, choose the copy in Downloads and name the profile. Open the profile, select **Open saved settings**, check the preview, run a timed trial and confirm. Re-select local media and optional notification access.
+
+Future builds need the v1.1 private signing backup to update v1.1 in place. Compare the SHA-256 certificate fingerprint every time. Keep the private key and passwords offline and out of issue reports and git.

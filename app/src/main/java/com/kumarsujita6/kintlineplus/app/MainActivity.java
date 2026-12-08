@@ -66,7 +66,11 @@ public final class MainActivity extends Activity {
         super.onCreate(b);
         conf = Settings.conf(this);
         Starter.writeScript(this);
-        build();
+        if (b != null) page = b.getInt("page",0);
+        if (b == null && !getSharedPreferences("guide",0).getBoolean("seen", false)) {
+            getSharedPreferences("guide",0).edit().putBoolean("seen", true).apply();
+            startActivity(new Intent(this, GuideActivity.class));
+        }
     }
 
     @Override
@@ -102,69 +106,131 @@ public final class MainActivity extends Activity {
                     updateStatus();
                 });
             });
-            main.postDelayed(this, 1500);
+            main.postDelayed(this, 3000);
         }
     };
 
     // ---------------------------------------------------------------- layout
 
     private LinearLayout root;
+    private static final String[] PAGES = {"Home", "Display", "Touch", "Customise", "Settings"};
+    private int page;
+    private int tint() {
+        if (android.os.Build.VERSION.SDK_INT >= 31 && getSharedPreferences("appearance",0).getBoolean("dynamic",false))
+            return getColor(android.R.color.system_accent1_200);
+        return conf.accent == 0xff39ff5a ? 0xff78dbca : conf.accent;
+    }
+    private void action(LinearLayout parent, String title, boolean primary, Runnable run) {
+        parent.addView(Ui.button(this, title, tint(), primary, v -> run.run()));
+        parent.addView(Ui.gap(this, 4));
+    }
+    private void open(Class<? extends Activity> screen) { startActivity(new Intent(this,screen)); }
+    @Override protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putInt("page",page);
+    }
+
 
     private void build() {
         Ui.apply(this);
         conf = Settings.conf(this);
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Ui.BG);
-        scroll.setFillViewport(true);
-        root = Ui.column(this);
-        scroll.addView(root);
-        content = Ui.column(this);
-        int side = Ui.dp(this, 22);
-        content.setPadding(side, Ui.dp(this, 36), side, Ui.dp(this, 48));
-        scroll.setOnApplyWindowInsetsListener((v, insets) -> {
-            v.setPadding(0, insets.getSystemWindowInsetTop(), 0, insets.getSystemWindowInsetBottom());
-            return insets;
+        status=null; enabledSwitch=null; notifAccess=null; startBox=null;
+        LinearLayout shell=Ui.column(this);
+        shell.setBackgroundColor(Ui.BG);
+        shell.setOnApplyWindowInsetsListener((v,insets)->{
+            android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+            v.setPadding(bars.left,bars.top,bars.right,bars.bottom); return insets;
         });
-        setContentView(scroll);
-
-        sectionNo = 0;
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(Ui.maxWidth(this), ViewGroup.LayoutParams.WRAP_CONTENT);
-        clp.gravity = Gravity.CENTER_HORIZONTAL;
-        root.addView(content, clp);
-        header();
-        statusCard();
-        LinearLayout display=section("Display calibration");
-        display.addView(Ui.button(this,"Boundaries, defects and aspect ratio",conf.accent,true,v->startActivity(new Intent(this,BoundaryActivity.class))));
-        android.view.Display.Mode mode=getDisplay().getMode();
-        int pw=mode.getPhysicalWidth(),ph=mode.getPhysicalHeight();
-        try{
-            com.kumarsujita6.kintlineplus.shared.Layout.Box box=conf.layout.resolve(pw,ph);
-            android.graphics.Point size=new android.graphics.Point();getDisplay().getRealSize(size);
-            display.addView(Ui.body(this,pw+" × "+ph+" panel · "+size.x+" × "+size.y+" current logical\n"+
-                "Saved margins L "+box.l+"  R "+(pw-box.r)+"  T "+box.t+"  B "+(ph-box.b)+" px\n"+
-                com.kumarsujita6.kintlineplus.shared.Layout.RATIOS[conf.layout.ratio]+" · "+conf.keyboard+" keyboard · "+(conf.deadZone?"Samsung touch mode":"Native touch")));
-        }catch(RuntimeException e){display.addView(Ui.body(this,"Saved boundaries need adjustment"));}
-        display.addView(Ui.button(this,"Touch grid and line visibility tests",conf.accent,false,v->startActivity(new Intent(this,DiagnosticsActivity.class))));
-        stripCard();
-        backgroundCard();
-        colourCard();
-        messagesCard();
-        keyboardCard();
-        LinearLayout appearance = section("Appearance");
-        int selected = Ui.themeChoice(this);
-        appearance.addView(Ui.button(this, Ui.THEMES[selected], conf.accent, false, v ->
-            new AlertDialog.Builder(this).setTitle("App appearance")
-                .setSingleChoiceItems(Ui.THEMES, selected, (dialog, which) -> {
-                    Ui.chooseTheme(this, which);
-                    dialog.dismiss();
-                    recreate();
-                }).setNegativeButton("Cancel", null).show()));
-        advanced();
-        TextView foot = Ui.mono(this, "KINTLINE PLUS " + version() + " · BASED ON KINTLINE BY POELYS", 10, Ui.FAINT);
-        foot.setLetterSpacing(0.16f);
-        foot.setPadding(0, Ui.dp(this, 8), 0, 0);
-        content.addView(foot);
-        updateStatus();
+        ScrollView scroll=new ScrollView(this);
+        shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        root=Ui.column(this); scroll.addView(root);
+        content=Ui.column(this);
+        int pad=Ui.dp(this,16);
+        content.setPadding(pad,pad,pad,pad);
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(Ui.maxWidth(this),-2);
+        cp.gravity=Gravity.CENTER_HORIZONTAL; root.addView(content,cp);
+        sectionNo=0;
+        TextView title=Ui.text(this,page==0?"Kintline Plus":PAGES[page],31,Ui.TEXT,Ui.SANS_MEDIUM);
+        title.setPadding(0,pad,0,pad); content.addView(title);
+        if(page==0) {
+            android.view.Display.Mode mode=getDisplay().getMode();
+            int w=mode.getPhysicalWidth(), h=mode.getPhysicalHeight();
+            android.graphics.Point logical=new android.graphics.Point();getDisplay().getRealSize(logical);
+            LinearLayout hero=Ui.column(this); hero.setPadding(pad,pad,pad,pad);
+            hero.setBackground(Ui.rect(0xff172e47,0,0,24,this));content.addView(hero);
+            hero.addView(Ui.text(this,Build.MODEL+"  ·  Android "+Build.VERSION.RELEASE,14,0xffb9d5e4,Ui.SANS));
+            hero.addView(Ui.text(this,logical.x+" × "+logical.y,30,Color.WHITE,Ui.SANS_MEDIUM));
+            hero.addView(Ui.text(this,"Current logical display",14,0xffb9d5e4,Ui.SANS));
+            PanelMap map=new PanelMap(this,conf,w,h);hero.addView(map,new LinearLayout.LayoutParams(-1,Ui.dp(this,140)));
+            map.setOnClickListener(v->open(BoundaryActivity.class));
+            hero.addView(Ui.text(this,map.caption(),15,Color.WHITE,Ui.SANS));
+            content.addView(Ui.gap(this,12)); statusCard();
+            LinearLayout actions=section("Quick actions");
+            action(actions,"Edit calibration",true,()->open(BoundaryActivity.class));
+            action(actions,"Test edge targets",false,()->open(DiagnosticsActivity.class));
+            action(actions,"Switch display profile",false,()->open(ProfilesActivity.class));
+            action(actions,"Emergency recovery",false,()->open(GuideActivity.Recovery.class));
+            LinearLayout details=section("Display details");
+            details.addView(Ui.body(this,"Physical panel  "+w+" × "+h+"   ·   "+getResources().getDisplayMetrics().densityDpi+" dpi\n"+
+                conf.layout.defects.size()+" saved defect bands   ·   "+conf.keyboard+" keyboard\n"+
+                (conf.deadZone?"Samsung touch compatibility":"Native touch")+"   ·   "+ProfilesActivity.current(this,conf)));
+        } else if(page==1) {
+            LinearLayout c=section("Calibration");
+            c.addView(Ui.body(this,"Mark the damaged pixels, then fit Android inside the healthy part of the panel."));
+            action(c,"Defects, boundaries and aspect ratio",true,()->open(BoundaryActivity.class));
+            action(c,"Saved profiles",false,()->open(ProfilesActivity.class));
+        } else if(page==2) {
+            LinearLayout c=section("Touch accuracy");
+            c.addView(Ui.body(this,"Start with native touch. Test the right edge with your finger and S Pen before changing compensation."));
+            action(c,"Guided targets and diagnostics",true,()->open(DiagnosticsActivity.class));
+            action(c,"Adjust edge compensation",false,()->open(BoundaryActivity.class));
+        } else if(page==3) {
+            LinearLayout profiles=section("Display profiles");action(profiles,"Manage saved profiles",true,()->open(ProfilesActivity.class));
+            keyboardCard();stripCard();backgroundCard();colourCard();messagesCard();
+        } else {
+            LinearLayout c=section("Setup and safety");
+            action(c,"Setup guide",false,()->open(GuideActivity.class));
+            action(c,"Recovery commands",false,()->open(GuideActivity.Recovery.class));
+            action(c,"Stop shell engine",false,()->io.execute(()->EngineLink.oneShot(conf,Proto.QUIT)));
+            LinearLayout appearance=section("Appearance");
+            int choice=Ui.themeChoice(this);
+            action(appearance,Ui.THEMES[choice],false,()->new AlertDialog.Builder(this).setTitle("App appearance")
+                .setSingleChoiceItems(Ui.THEMES,choice,(dialog,which)->{Ui.chooseTheme(this,which);dialog.dismiss();recreate();}).show());
+            preference(appearance,"Larger interface text","large");
+            if(Build.VERSION.SDK_INT>=31) preference(appearance,"Use system accent","dynamic");
+            preference(appearance,"Reduce screen transitions","reduce");
+            LinearLayout about=section("About and licences");
+            about.addView(Ui.body(this,"Based on Kintline, originally developed by Poelys."));
+            action(about,"Attribution, privacy and licences",false,()->open(GuideActivity.About.class));
+            action(about,"Check GitHub Releases",false,()->open(UpdatesActivity.class));
+        }
+        LinearLayout nav=Ui.row(this);nav.setBackgroundColor(Ui.WELL);
+        int width=getResources().getConfiguration().screenWidthDp;
+        if(width<330) {
+            ButtonMenu.add(this,shell,PAGES,page,which->{page=which;build();});
+        } else {
+            shell.addView(nav);
+            for(int i=0;i<PAGES.length;i++){
+                final int idx=i;
+                TextView item=Ui.text(this,PAGES[i],13,i==page?Ui.ink(tint()):Ui.SUB,Ui.SANS_MEDIUM);
+                item.setGravity(Gravity.CENTER);item.setMinHeight(Ui.dp(this,56));item.setSelected(i==page);
+                item.setOnClickListener(v->{page=idx;build();});
+                nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));
+            }
+        }
+        setContentView(shell); updateStatus();
+    }
+    private void preference(LinearLayout group,String label,String key){
+        android.content.SharedPreferences p=getSharedPreferences("appearance",0);
+        Switch toggle=Ui.toggle(this,label,p.getBoolean(key,false),tint());
+        group.addView(toggle);
+        toggle.setOnCheckedChangeListener((v,on)->{p.edit().putBoolean(key,on).apply();build();});
+    }
+    static final class ButtonMenu {
+        static void add(Activity a, LinearLayout parent, String[] names, int index,java.util.function.IntConsumer select) {
+            parent.addView(Ui.button(a,"Sections  ·  "+names[index],0xff78dbca,false,v->
+                new AlertDialog.Builder(a).setTitle("Go to section").setItems(names,(d,i)->select.accept(i)).show()));
+        }
     }
 
     private int sectionNo;
@@ -208,7 +274,7 @@ public final class MainActivity extends Activity {
     private LinearLayout startBox;
 
     private void statusCard() {
-        LinearLayout c = section("Status");
+        LinearLayout c = section("Display engine");
         LinearLayout lampRow = Ui.row(this);
         statusLamp = Ui.lamp(this, Ui.FAINT);
         lampRow.addView(statusLamp);
@@ -218,7 +284,9 @@ public final class MainActivity extends Activity {
         lampRow.setPadding(0, 0, 0, Ui.dp(this, 10));
         c.addView(lampRow);
         status = Ui.body(this, "");
-        enabledSwitch = Ui.toggle(this, "Strip on", conf.enabled, conf.accent);
+        if(new File(BoundaryActivity.draftDir(this), Conf.FILE).isFile())
+            c.addView(Ui.body(this,"A calibration draft is waiting for a confirmed preview."));
+        enabledSwitch = Ui.toggle(this, "Use reduced display", conf.enabled, conf.accent);
         enabledSwitch.setOnCheckedChangeListener((v, on) -> {
             if (busy) return;
             if (on && !conf.isConfigured()) {
@@ -320,7 +388,16 @@ public final class MainActivity extends Activity {
             lp.rightMargin = Ui.dp(this, 10);
             sw.addView(d, lp);
         }
-        c.addView(sw);
+        android.widget.HorizontalScrollView colours=new android.widget.HorizontalScrollView(this);
+        colours.addView(sw);c.addView(colours);
+        c.addView(Ui.button(this,"Choose hex accent",tint(),false,v->{
+            android.widget.EditText input=new android.widget.EditText(this); input.setSingleLine();input.setHint("#78DBCA");
+            new AlertDialog.Builder(this).setTitle("Accent colour").setView(input).setNegativeButton("Cancel",null).setPositiveButton("Save",(dialog,which)->{
+                String hex=input.getText().toString().trim();
+                if(!hex.matches("#?[a-fA-F0-9]{6}")){Toast.makeText(this,"Enter six hexadecimal digits",Toast.LENGTH_SHORT).show();return;}
+                int col=Color.parseColor(hex.startsWith("#")?hex:"#"+hex);apply(k->k.accent=col);build();
+            }).show();
+        }));
     }
 
     private View stat(String label, String value) {
@@ -602,6 +679,12 @@ public final class MainActivity extends Activity {
     // ---------------------------------------------------------------- state
 
     private void updateStatus() {
+        if (notifAccess != null) {
+            boolean has = NotifListener.hasAccess(this);
+            notifAccess.setText(has ? "" : "Allow notification access");
+            notifAccess.setVisibility(has ? View.GONE : View.VISIBLE);
+            notifAccess.setOnClickListener(v -> startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")));
+        }
         if (status == null) return;
         EngineLink.Geometry g = PanelService.lastGeometry;
         String head, s;
@@ -641,12 +724,7 @@ public final class MainActivity extends Activity {
             busy = false;
         }
         if (startBox != null) startBox.setVisibility(engineAlive ? View.GONE : View.VISIBLE);
-        if (notifAccess != null) {
-            boolean has = NotifListener.hasAccess(this);
-            notifAccess.setText(has ? "" : "→ ALLOW NOTIFICATION ACCESS");
-            notifAccess.setVisibility(has ? View.GONE : View.VISIBLE);
-            notifAccess.setOnClickListener(v -> startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")));
-        }
+
     }
 
     /**

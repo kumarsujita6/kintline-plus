@@ -25,6 +25,7 @@ public final class Layout {
     public int edgeWidth, offsetX, offsetY;
     public boolean fullLandscape;
     public String fullApps = "";
+    public int rollback = 20;
     public int density; // zero keeps existing, -1 automatic, positive custom
 
     public static final class Defect {
@@ -39,6 +40,10 @@ public final class Layout {
             this.ref = ref;
         }
 
+        public boolean maskOn=true;
+        public int maskOffset,maskPadding,maskColor=0xff000000;
+        public int maskStart(int n){return Math.max(0,Math.min(n-1,start(n)+maskOffset-maskPadding));}
+        public int maskEnd(int n){return Math.max(maskStart(n)+1,Math.min(n,end(n)+1+maskOffset+maskPadding));}
         public int start(int n) {
             return Math.min(n - 1, (int) ((long) first * n / ref));
         }
@@ -157,6 +162,7 @@ public final class Layout {
 
     public void store(Properties p) {
         p.setProperty("layoutVersion", "1");
+        p.setProperty("rollback",Integer.toString(rollback));
         p.setProperty("fullLandscape", String.valueOf(fullLandscape));
         p.setProperty("fullApps", fullApps);
         p.setProperty("touchCalibration", edgeWidth + "," + offsetX + "," + offsetY);
@@ -164,6 +170,7 @@ public final class Layout {
         p.setProperty("defects", String.valueOf(defects.size()));
         for (int i = 0; i < defects.size(); i++) {
             Defect d = defects.get(i);
+            p.setProperty("mask."+i,d.maskOn+","+d.maskOffset+","+d.maskPadding+","+Integer.toHexString(d.maskColor));
             p.setProperty("defect." + i, d.edge + "," + d.first + "," + d.last + "," + d.ref);
         }
         p.setProperty(
@@ -179,6 +186,7 @@ public final class Layout {
     }
 
     public void read(Properties p) {
+        rollback=bounded(p.getProperty("rollback","20"),10,60);
         for (int i = 0; i < 4; i++) {
             String[] v = p.getProperty("margin." + i, "0,0").split(",");
             reference[i] = bounded(v[1], 0, 32768);
@@ -192,6 +200,9 @@ public final class Layout {
                             Integer.parseInt(d[1]),
                             Integer.parseInt(d[2]),
                             Integer.parseInt(d[3])));
+            Defect band=defects.get(i);String[] mask=p.getProperty("mask."+i,"true,0,0,ff000000").split(",");
+            if(mask.length!=4 || !mask[0].matches("true|false") || !mask[3].matches("[0-9a-fA-F]{8}"))throw new IllegalArgumentException("Invalid mask");
+            band.maskOn=Boolean.parseBoolean(mask[0]);band.maskOffset=bounded(mask[1],-512,512);band.maskPadding=bounded(mask[2],0,256);band.maskColor=(int)Long.parseLong(mask[3],16)|0xff000000;
         }
         fullLandscape = Boolean.parseBoolean(p.getProperty("fullLandscape", "false"));
         fullApps = checkedApps(p.getProperty("fullApps", ""));

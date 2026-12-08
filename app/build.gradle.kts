@@ -27,8 +27,8 @@ android {
         testInstrumentationRunner = "com.kumarsujita6.kintlineplus.app.DisplaySmoke"
         minSdk = 30
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.0-beta"
+        versionCode = 4
+        versionName = "1.1.0-beta"
     }
 
     signingConfigs {
@@ -70,3 +70,11 @@ android {
         abortOnError = true
     }
 }
+
+// Keep the offline documents byte-identical to the source repository.
+val legalAssets = tasks.register<Sync>("prepareLegalAssets") {
+    from(rootProject.projectDir) { include("LICENSE", "NOTICE", "ATTRIBUTIONS.md", "PRIVACY.md", "CHANGELOG.md") }
+    into(layout.buildDirectory.dir("generated/plusAssets/legal"))
+}
+android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/plusAssets").get().asFile)
+tasks.named("preBuild").configure { dependsOn(legalAssets) }

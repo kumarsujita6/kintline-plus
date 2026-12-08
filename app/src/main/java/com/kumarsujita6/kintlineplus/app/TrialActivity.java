@@ -51,7 +51,7 @@ public final class TrialActivity extends Activity {
         undo.setOnClickListener(v -> done(Proto.REVERT));
         layout.addView(undo);
         setContentView(layout);
-        end = SystemClock.elapsedRealtime() + 20000;
+        end = SystemClock.elapsedRealtime() + candidate.layout.rollback * 1000L;
         io.execute(
                 () -> {
                     try {
@@ -124,6 +124,7 @@ public final class TrialActivity extends Activity {
                     main.post(
                             () -> {
                                 if (command == Proto.KEEP && saved) {
+                                    ProfilesActivity.confirmed(this,getIntent().getStringExtra("profile"));
                                     new File(BoundaryActivity.draftDir(this), Conf.FILE).delete();
                                     Toast.makeText(
                                                     this,

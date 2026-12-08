@@ -66,6 +66,18 @@ public final class DisplaySmoke extends Instrumentation {
     private void step(String message){
         Bundle update=new Bundle();update.putString("stream",message+"\n");sendStatus(1,update);
     }
+    private void profileAndTileContracts() throws Exception {
+        Conf tested=new Conf();tested.layout.defects.add(new Layout.Defect(0,479,479,1440));
+        tested.layout.rollback=15;tested.layout.fullLandscape=true;
+        org.json.JSONObject profile=ProfileCodec.encode(tested,java.util.Arrays.asList("clock","buttons"));
+        Conf copy=new Conf();copy.token="preserved";
+        if(ProfileCodec.apply(profile.toString(),copy).size()!=2 || !tested.layout.signature().equals(copy.layout.signature()) || !copy.token.equals("preserved"))throw new AssertionError("Profile round trip");
+        profile.put("command","invalid");
+        try{ProfileCodec.apply(profile.toString(),copy);throw new AssertionError("Unknown profile field accepted");}catch(IllegalArgumentException expected){}
+        if(DisplayTile.state(false,true,true)!=0 || DisplayTile.state(true,true,false)!=1 || DisplayTile.state(true,true,true)!=2)throw new AssertionError("Tile states");
+        if(!UpdatesActivity.assetUrl("v1.1.0-beta","Kintline-Plus-v1.1.0-beta.apk").endsWith(".apk"))throw new AssertionError("Release metadata");
+        try{UpdatesActivity.assetUrl("../example","file");throw new AssertionError("Invalid tag accepted");}catch(IllegalArgumentException expected){}
+    }
     @Override public void onStart(){
         Bundle result=new Bundle();boolean passed=false;
         try{
@@ -73,6 +85,7 @@ public final class DisplaySmoke extends Instrumentation {
             ctx=getTargetContext();dir=Settings.dir(ctx).getAbsolutePath();original=Settings.conf(ctx);
             if(original.enabled || original.isConfigured() || !shell("pidof kintlineplus_eng").isEmpty())
                 throw new AssertionError("Clean emulator app config and stopped engine required");
+            step("Validate safe profile import, tile states and release URLs");profileAndTileContracts();
             acquired=true;sizeBefore=shell("wm size");densityBefore=shell("wm density");Starter.writeScript(ctx);
             step("Starting actual app_process engine");shell("sh "+dir+"/start.sh");
             await("Engine pairing failed",40,()->request((byte)'?')>=0);

@@ -1,10 +1,28 @@
+<!-- Modified from the upstream README for Kintline Plus. -->
+<img src="docs/media/kintline-plus.svg" width="90" alt="Kintline Plus phone-frame icon">
+
 # Kintline Plus
 
-A personal Android beta for moving the system interface away from a damaged display edge. The starting point is Poelys's Apache 2.0 Kintline, commit `c26bf66cba34b51e10e2d9abf10357e1cb316d9b`. The app ID is `com.kumarsujita6.kintlineplus`. Both apps can be installed. Use one display engine at a time. This project has no affiliation with Samsung or the upstream developer.
+Move Android into the healthy part of a damaged phone display, preserve its proportions and bring back the full keyboard when typing. This independent Android utility is maintained by Sujit Kumar Mishra. Based on Kintline, originally developed by Poelys. Copyright 2026 Poelys. Apache License 2.0.
 
-[Download the signed beta APK](https://github.com/kumarsujita6/kintline-plus/releases/download/v1.0.0-beta/Kintline-Plus-v1.0.0-beta.apk) · [Release and checksum](https://github.com/kumarsujita6/kintline-plus/releases/tag/v1.0.0-beta)
+**Already using v1.0? Keep it installed until you export your settings and restore the screen.** The v1.1 signing certificate differs from the published v1.0 certificate. Follow the [migration guide and backup tool](docs/MIGRATION.md) before reinstalling. The package ID remains `com.kumarsujita6.kintlineplus`.
 
-The Android 16 emulator verified preview expiry, saved confirmation, two Full keyboard cycles and recovery after the shell engine was killed. The same CI run separately installed the published APK, opened its dashboard and exercised its activation and recovery scripts. Curved-edge finger and S Pen accuracy still require a physical Galaxy test. [Verification run](https://github.com/kumarsujita6/kintline-plus/actions/runs/47987267423)
+[Download the v1.1 APK](https://github.com/kumarsujita6/kintline-plus/releases/download/v1.1.0-beta/Kintline-Plus-v1.1.0-beta.apk) · [Release, screenshots and checksums](https://github.com/kumarsujita6/kintline-plus/releases/tag/v1.1.0-beta) · [Change history](CHANGELOG.md)
+
+## What comes from Kintline and what Plus adds
+
+| Area | Kintline by Poelys | Kintline Plus |
+| --- | --- | --- |
+| Display | Single selected edge, precise first/last pixel markers | Multiple physical defect bands, four independent manual edges, ratio fitting and a timed preview |
+| Typing and touch | Full/Compact keyboard, raw touch handling | Shared geometry, viewport checks, opt-in Samsung compensation, guided native/compatibility tests |
+| Excluded screen | Customisable strip, clock, media, shortcuts | Independent bottom navigation and per-band masks during keyboard transitions |
+| Controls | Original calibration and strip settings | Five-section dashboard, adaptive launcher icon, guided setup, saved JSON profiles, Quick Settings tile, local reports and a manual release checker |
+
+## Screenshots
+
+Images are actual captures of the signed beta on an Android 16 AOSP emulator, taken with the engine stopped. Device names and touch behaviour on One UI may differ.
+
+[Home](https://github.com/kumarsujita6/kintline-plus/releases/download/v1.1.0-beta/home.png) · [Display](https://github.com/kumarsujita6/kintline-plus/releases/download/v1.1.0-beta/display.png) · [Touch diagnostics](https://github.com/kumarsujita6/kintline-plus/releases/download/v1.1.0-beta/touch.png) · [Narrow Home](https://github.com/kumarsujita6/kintline-plus/releases/download/v1.1.0-beta/home-narrow.png)
 
 ## First use on a Galaxy S22 Ultra
 
@@ -12,15 +30,15 @@ The Android 16 emulator verified preview expiry, saved confirmation, two Full ke
 2. Install the beta APK and open **Kintline Plus** once. The app creates its private pairing configuration and the two scripts. You can install through Android's package installer or from a computer.
 
    ```sh
-   adb install -r Kintline-Plus-v1.0.0-beta.apk
+   adb install Kintline-Plus-v1.1.0-beta.apk
    adb shell sh /sdcard/Android/data/com.kumarsujita6.kintlineplus/files/start.sh
    ```
 
-3. Open **Boundaries, defects and aspect ratio**, then **Add a defect band**. Choose **Left**. Put the white marker on the first glowing column and the orange marker on the last. For a single column, put both markers on it. The plus and minus buttons move exactly one pixel. Tap **Save**. Repeat for the second pink line. The saved draft stays editable before the system display changes.
+3. Open **Display → Defects, boundaries and aspect ratio**, then **Add a defect band**. Choose **Left**. Put the white marker on the first glowing column and the orange marker on the last. For a single column, put both markers on it. The plus and minus buttons move exactly one pixel. Tap **Save**. Repeat for the second pink line. The saved draft stays editable before the system display changes.
 4. Keep **Original**, **Top right** and **Full keyboard**. Start with native touch, original density and zero manual margins. Safety margin adds a small buffer on the healthy side of the defect. Both lines and all four manual margins constrain the same rectangle. No position is prefilled for an S22 Ultra.
 5. Open **Preview for 20 seconds**. For the first trial, deliberately let it expire. Check that the previous screen returns. Repeat and select **Keep this display** if it looks right. Confirmation is available only after the engine reports an active trial. A crash during the trial leaves the previous confirmed configuration on disk.
 6. To fine tune the bottom independently, select **Use calculated margins for free adjustment**, choose **Bottom**, then drag the preview boundary or use the slider, pixel/percentage entry or step buttons. Automatic fitting continues to honour every defect in the profile.
-7. **Touch grid and line visibility tests** opens a local grid with eight targets, including the outer corners and both side centres. Test your finger and S Pen. Use Samsung Touch Compatibility Mode only after observing a missed edge target with native touch. Start with zero offsets. This beta preserves native multi-touch and S Pen events.
+7. **Touch → Guided targets and diagnostics** opens a local grid with eight targets, including the outer corners and both side centres. Test your finger and S Pen. Use Samsung Touch Compatibility Mode only after observing a missed edge target with native touch. Start with zero offsets. This beta preserves native multi-touch and S Pen events.
 
 Wireless debugging uses the same activation command after pairing and connecting your computer with ADB. In LADB or a working Shizuku rish shell, run only the command inside the phone shell:
 
@@ -95,3 +113,10 @@ Debug output is `app/build/outputs/apk/debug/app-debug.apk`. The APK is signed f
 The Actions workflow runs tests, lint and assembly. Tagged releases verify the checksum of the exact pre-signed APK under `release/` and upload those bytes with the checksum, preserving the beta signing identity. A personal GitHub token or keystore is unnecessary in source control.
 
 [Device checklist and safe diagnostics](docs/DEVICE-TESTS.md) · [Beta verification and limits](docs/RELEASE.md) · [Original project](https://github.com/manideepk90/kintline) · [Licence](LICENSE) · [Attribution](NOTICE)
+
+
+## Privacy, attribution and test scope
+
+Core features work offline. Manual update checks contact the public GitHub API. Touch paths stay in the test window, and guided totals can be cleared or explicitly exported. No advertising, analytics or account. The source and APK retain the original developer attribution. [Privacy](PRIVACY.md) · [Security review](SECURITY.md) · [Licence audit](docs/LICENCE-COMPLIANCE.md) · [Third-party notices](ATTRIBUTIONS.md) · [Contributing](CONTRIBUTING.md)
+
+Full-display app exceptions and natural rotation are available. Separate landscape geometry, automatic switching to a named custom profile per foreground app, richly independent widget layouts on both strips, automatic firmware diagnosis and physical OLED repair are outside this beta. No measured battery or performance change is claimed. Test Samsung Keyboard, S Pen, palm rejection and the far-right edge on the actual phone.

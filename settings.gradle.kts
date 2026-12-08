@@ -1,3 +1,4 @@
+// Modified for Kintline Plus.
 pluginManagement {
     repositories {
         google()
