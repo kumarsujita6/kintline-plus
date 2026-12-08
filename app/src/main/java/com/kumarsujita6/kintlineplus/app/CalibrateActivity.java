@@ -112,6 +112,7 @@ public final class CalibrateActivity extends Activity {
         panel.addView(nudgeRow(0, "Line start"));
         panel.addView(Ui.gap(this, 6));
         panel.addView(nudgeRow(1, "Line end"));
+        panel.addView(Ui.button(this,"Precision tools",conf.accent,false,v->markers.tools()));
         readout = Ui.mono(this, "", 12, Ui.TEXT);
         readout.setGravity(Gravity.CENTER);
         readout.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
@@ -131,11 +132,12 @@ public final class CalibrateActivity extends Activity {
 
         FrameLayout.LayoutParams plp =
                 new FrameLayout.LayoutParams(
-                        Ui.dp(this, 300),
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        Math.min(Ui.dp(this, 350), getResources().getDisplayMetrics().widthPixels),
+                        Math.min(Ui.dp(this,400),getResources().getDisplayMetrics().heightPixels / 2),
                         Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         plp.topMargin = plp.bottomMargin = Ui.dp(this, 40);
-        root.addView(panel, plp);
+        android.widget.ScrollView controls=new android.widget.ScrollView(this);
+        controls.addView(panel);root.addView(controls, plp);
 
         waiting = Ui.mono(this, "PAUSING THE STRIP…", 12, Ui.SUB);
         waiting.setGravity(Gravity.CENTER);
@@ -152,7 +154,7 @@ public final class CalibrateActivity extends Activity {
                     plp.gravity =
                             (e.equals(Conf.EDGE_BOTTOM) ? Gravity.TOP : Gravity.BOTTOM)
                                     | Gravity.CENTER_HORIZONTAL;
-                    panel.setLayoutParams(plp);
+                    controls.setLayoutParams(plp);
                 };
 
         io.execute(
@@ -207,7 +209,7 @@ public final class CalibrateActivity extends Activity {
         if (full) {
             waiting.animate()
                     .alpha(0f)
-                    .setDuration(200)
+                    .setDuration(getSharedPreferences("appearance",0).getBoolean("reduce",false)?0:200)
                     .withEndAction(() -> waiting.setVisibility(View.GONE))
                     .start();
             markers.post(() -> markers.resetFor(edge));
@@ -244,8 +246,14 @@ public final class CalibrateActivity extends Activity {
         com.kumarsujita6.kintlineplus.shared.Layout.Defect defect =
                 new com.kumarsujita6.kintlineplus.shared.Layout.Defect(
                         com.kumarsujita6.kintlineplus.shared.Layout.edge(edge), lo, hi, across);
-        if (index >= 0 && index < conf.layout.defects.size())
+        if (index >= 0 && index < conf.layout.defects.size()) {
+            var previous = conf.layout.defects.get(index);
+            defect.maskOn = previous.maskOn;
+            defect.maskOffset = previous.maskOffset;
+            defect.maskPadding = previous.maskPadding;
+            defect.maskColor = previous.maskColor;
             conf.layout.defects.set(index, defect);
+        }
         else if (conf.layout.defects.size() < 32) conf.layout.defects.add(defect);
         else {
             readout.setText("Maximum 32 defect bands");
@@ -342,6 +350,7 @@ public final class CalibrateActivity extends Activity {
         }
 
         void resetFor(String e) {
+            undo.clear();redo.clear();
             int n = across();
             if (n <= 0) return;
             int index = getIntent().getIntExtra("index", -1);
@@ -362,7 +371,31 @@ public final class CalibrateActivity extends Activity {
             changed();
         }
 
+        int selected, step=1;
+        boolean grid=true, haptic=false;
+        final java.util.ArrayDeque<int[]> undo=new java.util.ArrayDeque<>(), redo=new java.util.ArrayDeque<>();
+        void remember(){if(undo.size()==64)undo.removeLast();undo.push(pos.clone());redo.clear();}
+        void history(java.util.ArrayDeque<int[]> from,java.util.ArrayDeque<int[]> to){
+            if(from.isEmpty())return;to.push(pos.clone());int[] previous=from.pop();
+            pos[0]=previous[0];pos[1]=previous[1];changed();
+        }
+        void tools(){
+            String[] options={"Enter start pixel or %","Enter end pixel or %","Step 1 pixel","Step 5 pixels","Step 10 pixels","Undo","Redo",grid?"Hide magnifier grid":"Show magnifier grid",haptic?"Turn haptics off":"Turn haptics on"};
+            new android.app.AlertDialog.Builder(getContext()).setTitle("Precision tools").setItems(options,(d,i)->{
+                if(i<2){
+                    android.widget.EditText f=new android.widget.EditText(getContext());f.setSingleLine();f.setText(String.valueOf(pos[i]));f.selectAll();
+                    android.app.AlertDialog input=new android.app.AlertDialog.Builder(getContext()).setTitle(options[i]).setView(f).setPositiveButton("Set",null).setNegativeButton("Cancel",null).create();
+                    input.show();input.getButton(-1).setOnClickListener(v->{try{String t=f.getText().toString().trim();double value=t.endsWith("%")?Double.parseDouble(t.substring(0,t.length()-1))*(across()-1)/100:Integer.parseInt(t);
+                        if(!Double.isFinite(value)||value<0||value>across()-1)throw new IllegalArgumentException();
+                        remember();selected=i;pos[i]=(int)Math.round(value);changed();input.dismiss();}catch(RuntimeException e){f.setError("Enter a valid panel coordinate");}});
+                }else if(i<5)step=new int[]{1,5,10}[i-2];
+                else if(i==5)history(undo,redo);else if(i==6)history(redo,undo);
+                else if(i==7){grid=!grid;invalidate();}else haptic=!haptic;
+            }).show();
+        }
         void nudge(int which, int d) {
+            remember(); selected=which;d*=step;
+            if(haptic)performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
             pos[which] = Math.max(0, Math.min(across() - 1, pos[which] + d));
             changed();
         }
@@ -380,10 +413,19 @@ public final class CalibrateActivity extends Activity {
                 0xFFFFFFFF, 0xFFFF6B1A
             }; // white and signal orange: both stand out against a green line
             String[] names = {"start", "end"};
+            float cell=Ui.dp(getContext(),10), left=getWidth()/2f-cell*4.5f, top=getHeight()*.40f;
+            for(int col=0;col<9;col++){
+                int pixel=pos[selected]+col-4;
+                handle.setColor(pixel<0 || pixel>=across()?0xff03080d:
+                    pixel==pos[selected]?colors[selected]:pixel==pos[1-selected]?colors[1-selected]:0xff294150);
+                c.drawRect(left+col*cell,top,left+(col+1)*cell-(grid?1:0),top+cell*2,handle);
+            }
+            label.setColor(Color.WHITE);label.setTextAlign(Paint.Align.CENTER);
+            c.drawText("Pixel "+pos[selected]+"   ·   step "+step,getWidth()/2f,top+cell*3.5f,label);
             for (int i = 0; i < 2; i++) {
                 line.setColor(colors[i]);
                 handle.setColor(colors[i]);
-                float r = Ui.dp(getContext(), 14);
+                float r = Ui.dp(getContext(), 19);
                 if (vertical()) {
                     float x = (pos[i] + 0.5f) * unitsPerPixel() - ox;
                     c.drawLine(x, 0, x, getHeight(), line);
@@ -423,6 +465,7 @@ public final class CalibrateActivity extends Activity {
                         float slop = Ui.dp(getContext(), 40);
                         if (Math.min(d0, d1) > slop * 3) return false;
                         dragging = Math.abs(d0 - d1) < slop ? byHalf : (d0 < d1 ? 0 : 1);
+                        selected=dragging;remember();
                         dragFrom = v;
                         posFrom = pos[dragging];
                         return true;

@@ -57,9 +57,9 @@ final class Ui {
         int choice = themeChoice(a);
         boolean useLight = choice == 1 || (choice == 0 && night != Configuration.UI_MODE_NIGHT_YES);
         palette(useLight);
-        if (choice == 2) {
-            BG = 0xFF151515;
-            WELL = 0xFF202020;
+        if (choice == 2 || (choice == 0 && !useLight)) {
+            BG = 0xFF0B1622;
+            WELL = 0xFF192938;
             RULE = 0xFF323232;
         }
         if (choice != 0) a.setTheme(useLight ? android.R.style.Theme_DeviceDefault_Light_NoActionBar
@@ -81,11 +81,11 @@ final class Ui {
     private static void palette(boolean l) {
         light = l;
         if (l) {
-            BG = 0xFFF7F7F5; RULE = 0xFFE3E3DF; EDGE = 0xFFC4C4BE; TEXT = 0xFF121212; SUB = 0xFF5C5C5C;
-            FAINT = 0xFF8E8E8E; WELL = 0xFFEEEEEA; RIPPLE = 0x22000000; TRACK = 0xFFCFCFCA;
+            BG = 0xFFF0F4F8; RULE = 0xFFE3E3DF; EDGE = 0xFFC4C4BE; TEXT = 0xFF152940; SUB = 0xFF475C70;
+            FAINT = 0xFF8E8E8E; WELL = 0xFFFFFFFF; RIPPLE = 0x22000000; TRACK = 0xFFCFCFCA;
         } else {
-            BG = 0xFF000000; RULE = 0xFF1C1C1C; EDGE = 0xFF363636; TEXT = 0xFFEDEDED; SUB = 0xFF8A8A8A;
-            FAINT = 0xFF4D4D4D; WELL = 0xFF080808; RIPPLE = 0x22FFFFFF; TRACK = 0xFF2A2A2A;
+            BG = 0xFF000000; RULE = 0xFF1C1C1C; EDGE = 0xFF363636; TEXT = 0xFFEDEDED; SUB = 0xFFACC0D1;
+            FAINT = 0xFF4D4D4D; WELL = 0xFF111D29; RIPPLE = 0x22FFFFFF; TRACK = 0xFF2A2A2A;
         }
     }
 
@@ -106,6 +106,21 @@ final class Ui {
     static final Typeface SANS = Typeface.create("sans-serif", Typeface.NORMAL);
     static final Typeface SANS_LIGHT = Typeface.create("sans-serif-light", Typeface.NORMAL);
     static final Typeface SANS_MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+
+    static void insetMenu(View root) {
+        root.setOnApplyWindowInsetsListener((view,insets)->{
+            android.graphics.Insets bars=insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.displayCutout());
+            view.setPadding(bars.left,bars.top,bars.right,bars.bottom);
+            return insets;
+        });
+    }
+
+    private static int controlAccent(Context c,int accent) {
+        if (android.os.Build.VERSION.SDK_INT>=31 && c.getSharedPreferences("appearance",0).getBoolean("dynamic",false))
+            return c.getColor(android.R.color.system_accent1_200);
+        return accent==0xff39ff5a?0xff78dbca:accent;
+    }
 
     static int dp(Context c, float v) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, c.getResources().getDisplayMetrics()));
@@ -135,17 +150,14 @@ final class Ui {
     /** A numbered section: hairline on top, "02  KEYBOARD" label, then whatever is added to it. */
     static LinearLayout section(Context c, String number, String label, int accent) {
         LinearLayout outer = column(c);
-        View rule = new View(c);
-        rule.setBackgroundColor(RULE);
-        outer.addView(rule, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(c, 1))));
+        outer.setPadding(0, 0, 0, dp(c, 12));
         LinearLayout body = column(c);
-        body.setPadding(0, dp(c, 18), 0, dp(c, 26));
-        SpannableStringBuilder sb = new SpannableStringBuilder(number + "   " + label.toUpperCase());
-        sb.setSpan(new ForegroundColorSpan(ink(accent)), 0, number.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        TextView t = mono(c, sb, 11, SUB);
-        t.setLetterSpacing(0.18f);
-        t.setPadding(0, 0, 0, dp(c, 14));
-        body.addView(t);
+        int pad = dp(c, 16);
+        body.setPadding(pad, pad, pad, pad);
+        body.setBackground(rect(WELL, 0, 0, 22, c));
+        TextView title = text(c, label, 19, TEXT, SANS_MEDIUM);
+        title.setPadding(0, 0, 0, dp(c, 10));
+        body.addView(title);
         outer.addView(body);
         outer.setTag(body);
         return outer;
@@ -159,7 +171,7 @@ final class Ui {
     static TextView text(Context c, CharSequence s, float sp, int color, Typeface tf) {
         TextView t = new TextView(c);
         t.setText(s);
-        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp * (c.getSharedPreferences("appearance", 0).getBoolean("large", false) ? 1.15f : 1f));
         t.setTextColor(color);
         t.setTypeface(tf);
         t.setLineSpacing(0, 1.2f);
@@ -200,19 +212,19 @@ final class Ui {
 
     static Button button(Context c, CharSequence s, int accent, boolean primary, View.OnClickListener l) {
         Button b = new Button(c);
-        b.setText(s.toString().toUpperCase());
+        b.setText(s);
         b.setAllCaps(false);
-        b.setTypeface(MONO);
-        b.setLetterSpacing(0.12f);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        b.setTypeface(SANS_MEDIUM);
+        b.setLetterSpacing(0f);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         b.setTextColor(primary ? Color.BLACK : TEXT);
         b.setStateListAnimator(null);
-        GradientDrawable bg = primary ? rect(accent, light ? ink(accent) : 0, 1, 2, c) : rect(BG, EDGE, 1, 2, c);
+        GradientDrawable bg = primary ? rect(controlAccent(c,accent), 0, 0, 16, c) : rect(BG, EDGE, 1, 16, c);
         b.setBackground(new RippleDrawable(ColorStateList.valueOf(primary ? 0x33000000 : RIPPLE), bg, null));
         int ph = dp(c, 16);
         b.setPadding(ph, 0, ph, 0);
-        b.setMinHeight(dp(c, 46));
-        b.setMinimumHeight(dp(c, 46));
+        b.setMinHeight(dp(c, 48));
+        b.setMinimumHeight(dp(c, 48));
         b.setMinWidth(0);
         b.setMinimumWidth(0);
         b.setOnClickListener(l);
@@ -228,7 +240,7 @@ final class Ui {
         sw.setChecked(on);
         int[][] states = {{android.R.attr.state_checked}, {}};
         sw.setThumbTintList(new ColorStateList(states, new int[] {Color.BLACK, 0xFF8A8A8A}));
-        sw.setTrackTintList(new ColorStateList(states, new int[] {accent, TRACK}));
+        sw.setTrackTintList(new ColorStateList(states, new int[] {controlAccent(c,accent), TRACK}));
         sw.setTrackTintMode(android.graphics.PorterDuff.Mode.SRC);
         sw.setPadding(0, dp(c, 8), 0, dp(c, 8));
         return sw;
@@ -251,16 +263,16 @@ final class Ui {
         Runnable repaint = () -> {
             for (int i = 0; i < bs.length; i++) {
                 boolean on = i == sel[0];
-                bs[i].setBackgroundColor(on ? accent : Color.TRANSPARENT);
+                bs[i].setBackgroundColor(on ? controlAccent(c,accent) : Color.TRANSPARENT);
                 bs[i].setTextColor(on ? Color.BLACK : SUB);
             }
         };
         for (int i = 0; i < labels.length; i++) {
             final int idx = i;
             TextView b = mono(c, labels[i].toUpperCase(), 12, SUB);
-            b.setLetterSpacing(0.12f);
+            b.setLetterSpacing(0f);
             b.setGravity(Gravity.CENTER);
-            b.setMinHeight(dp(c, 42));
+            b.setMinHeight(dp(c, 48));
             b.setOnClickListener(v -> {
                 sel[0] = idx;
                 repaint.run();

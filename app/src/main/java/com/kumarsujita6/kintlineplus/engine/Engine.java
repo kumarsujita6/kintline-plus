@@ -1270,8 +1270,8 @@ final class Engine implements Link.Handler, TouchReader.Sink, ImeWatcher.Callbac
                         trial = true;
                         conf = next;
                         conf.enabled = true;
-                        trialUntil = SystemClock.elapsedRealtime() + 20000;
-                        expiry = timer.schedule(() -> onTrial(Proto.REVERT), 20, TimeUnit.SECONDS);
+                        trialUntil = SystemClock.elapsedRealtime() + conf.layout.rollback * 1000L;
+                        expiry = timer.schedule(() -> onTrial(Proto.REVERT), conf.layout.rollback, TimeUnit.SECONDS);
                         enable();
                     } else if (trial) {
                         if (expiry != null) expiry.cancel(false);
@@ -1367,14 +1367,14 @@ final class Engine implements Link.Handler, TouchReader.Sink, ImeWatcher.Callbac
             }
         }
         if (conf.layout.fullMask)
-            for (Rect r : geo.masks) {
+            for (int i=0;i<geo.masks.length;i++) {
                 Sf.Layer l =
                         new Sf.Layer(
                                 "Kintline Plus defect mask", 1, 1, stack, Integer.MAX_VALUE - 10);
                 maskLayers.add(l);
                 Canvas c = l.surface.lockCanvas(null);
                 try {
-                    c.drawColor(Color.BLACK);
+                    c.drawColor(conf.layout.defects.get(i).maskColor);
                 } finally {
                     l.surface.unlockCanvasAndPost(c);
                 }
@@ -1392,7 +1392,7 @@ final class Engine implements Link.Handler, TouchReader.Sink, ImeWatcher.Callbac
         for (int i = 0; i < maskLayers.size(); i++) {
             Sf.Layer l = maskLayers.get(i);
             place(t, l, cur, new RectF(geo.masks[i]));
-            t.setVisibility(l.sc, enabled && screenOn);
+            t.setVisibility(l.sc, enabled && screenOn && conf.layout.defects.get(i).maskOn);
         }
         t.apply();
     }

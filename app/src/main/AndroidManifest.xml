@@ -30,6 +30,16 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Kintline">
 
+        <activity android:name=".app.GuideActivity" android:exported="false" />
+        <activity android:name=".app.GuideActivity$Recovery" android:exported="false" />
+        <activity android:name=".app.GuideActivity$About" android:exported="false" />
+        <activity android:name=".app.UpdatesActivity" android:exported="false" />
+        <activity android:name=".app.ProfilesActivity" android:exported="false" />
+        <service android:name=".app.DisplayTile" android:label="Reduced display"
+            android:icon="@drawable/ic_stat" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
+            <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="true"/>
+        </service>
         <activity
             android:name=".app.MainActivity"
             android:exported="true"
@@ -38,6 +48,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES"/><category android:name="android.intent.category.DEFAULT"/></intent-filter>
         </activity>
 
         <activity

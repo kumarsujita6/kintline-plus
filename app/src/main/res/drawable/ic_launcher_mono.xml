@@ -1,13 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A screen with a hairline running down it; the dots left of the line are the strip. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FFFFFF" android:pathData="M37,40m-2.2,0a2.2,2.2 0,1 1,4.4 0a2.2,2.2 0,1 1,-4.4 0" />
-    <path android:fillColor="#FFFFFF" android:pathData="M37,48m-2.2,0a2.2,2.2 0,1 1,4.4 0a2.2,2.2 0,1 1,-4.4 0" />
-    <path android:fillColor="#FFFFFF" android:pathData="M37,56m-2.2,0a2.2,2.2 0,1 1,4.4 0a2.2,2.2 0,1 1,-4.4 0" />
-    <path android:fillColor="#FFFFFF" android:pathData="M37,64m-2.2,0a2.2,2.2 0,1 1,4.4 0a2.2,2.2 0,1 1,-4.4 0" />
-    <path android:fillColor="#FFFFFF" android:pathData="M43.5,30h2.2v48h-2.2z" />
-    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="2.4"
-        android:pathData="M54,31.2h14.8a4,4 0,0 1,4 4v37.6a4,4 0,0 1,-4 4h-14.8z" />
+<!-- SPDX-License-Identifier: Apache-2.0. Original Kintline Plus artwork replacing the upstream glyph. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+        <path android:fillType="evenOdd" android:fillColor="#FFFFFF" android:pathData="M42,22 H66 Q75,22 75,31 V77 Q75,86 66,86 H42 Q33,86 33,77 V31 Q33,22 42,22 Z M42,26 Q37,26 37,31 V77 Q37,82 42,82 H66 Q71,82 71,77 V31 Q71,26 66,26 Z" />
+        <path android:fillType="evenOdd" android:fillColor="#FFFFFF" android:pathData="M42,32 h3 v13 h-3 z M42,49 h3 v12 h-3 z M42,65 h3 v11 h-3 z" />
+        <path android:fillType="evenOdd" android:fillColor="#FFFFFF" android:pathData="M51,32 H64 Q67,32 67,35 V60 Q67,63 64,63 H51 Q48,63 48,60 V35 Q48,32 51,32 Z" />
 </vector>

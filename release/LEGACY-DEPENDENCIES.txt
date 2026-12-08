@@ -1,0 +1,20 @@
+Kintline Plus v1.0.0 Beta only
+
+The historical APK was built from Java sources. The Android build plugin also added
+the Kotlin Standard Library 2.2.10 and JetBrains annotations 13.0 to its runtime
+classpath. Both artifact POMs declare Apache License 2.0. See the accompanying
+LICENSE and NOTICE. The original signing bytes remain unchanged.
+
+Kotlin Standard Library
+JetBrains and the respective authors and contributors
+https://github.com/JetBrains/kotlin/tree/v2.2.10/libraries/stdlib
+https://github.com/JetBrains/kotlin/blob/v2.2.10/license/LICENSE.txt
+https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.10/kotlin-stdlib-2.2.10.pom
+
+JetBrains Java Annotations
+JetBrains and contributors
+https://github.com/JetBrains/java-annotations
+https://repo.maven.apache.org/maven2/org/jetbrains/annotations/13.0/annotations-13.0.pom
+
+The v1.1 application runtime classpath is empty. The current source attribution and
+licence are also packaged inside the v1.1 APK for offline reading.

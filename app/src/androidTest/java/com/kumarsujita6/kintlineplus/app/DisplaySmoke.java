@@ -29,6 +29,15 @@ public final class DisplaySmoke extends Instrumentation {
         }
         return null;
     }
+    private boolean imeVisible(Activity activity) {
+        boolean[] visible=new boolean[1];
+        runOnMainSync(()->{
+            android.view.WindowInsets insets=activity.getWindow().getDecorView().getRootWindowInsets();
+            visible[0]=insets!=null && insets.isVisible(android.view.WindowInsets.Type.ime());
+        });
+        return visible[0];
+    }
+
     private void testKeyboard(String reduced){
         Activity a=startActivitySync(new android.content.Intent(ctx,DiagnosticsActivity.class)
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -39,13 +48,19 @@ public final class DisplaySmoke extends Instrumentation {
             await("Diagnostics window has no focus",12,a::hasWindowFocus);
             for(int i=0;i<2;i++){
                 runOnMainSync(()->{field.requestFocus();ime.showSoftInput(field,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);});
-                await("Full keyboard failed to restore dimensions",25,()->shell("wm size").equals(sizeBefore));
-                runOnMainSync(()->ime.hideSoftInputFromWindow(field.getWindowToken(),0));
+                await("Full keyboard failed to restore dimensions",25,()->
+                        shell("wm size").equals(sizeBefore) && shell("wm density").equals(densityBefore) && imeVisible(a));
+                // WM publishes its size override before the IME window finishes resizing.
+                // Exercise the same Back action used by a person after the keyboard is visible.
+                waitForIdleSync();
+                shell("input keyevent KEYCODE_BACK");
+                await("Back did not dismiss the visible IME",15,()->!imeVisible(a));
                 await("IME dismissal lost calibration",25,()->shell("wm size").contains(reduced));
             }
         }finally{runOnMainSync(a::finish);}
     }
-    @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+    private boolean migration;
+    @Override public void onCreate(Bundle args){super.onCreate(args);migration="true".equals(args.getString("migration"));start();}
     private String shell(String command){
         try(ParcelFileDescriptor fd=getUiAutomation().executeShellCommand(command);
             BufferedReader input=new BufferedReader(new InputStreamReader(new FileInputStream(fd.getFileDescriptor())))){
@@ -66,13 +81,36 @@ public final class DisplaySmoke extends Instrumentation {
     private void step(String message){
         Bundle update=new Bundle();update.putString("stream",message+"\n");sendStatus(1,update);
     }
+    private void profileAndTileContracts() throws Exception {
+        Conf tested=new Conf();tested.layout.defects.add(new Layout.Defect(0,479,479,1440));
+        tested.layout.rollback=15;tested.layout.fullLandscape=true;
+        org.json.JSONObject profile=ProfileCodec.encode(tested,java.util.Arrays.asList("clock","buttons"));
+        Conf copy=new Conf();copy.token="preserved";
+        if(ProfileCodec.apply(profile.toString(),copy).size()!=2 || !tested.layout.signature().equals(copy.layout.signature()) || !copy.token.equals("preserved"))throw new AssertionError("Profile round trip");
+        profile.put("command","invalid");
+        try{ProfileCodec.apply(profile.toString(),copy);throw new AssertionError("Unknown profile field accepted");}catch(IllegalArgumentException expected){}
+        if(DisplayTile.state(false,true,true)!=0 || DisplayTile.state(true,true,false)!=1 || DisplayTile.state(true,true,true)!=2)throw new AssertionError("Tile states");
+        if(!UpdatesActivity.assetUrl("v1.1.0-beta","Kintline-Plus-v1.1.0-beta.apk").endsWith(".apk"))throw new AssertionError("Release metadata");
+        try{UpdatesActivity.assetUrl("../example","file");throw new AssertionError("Invalid tag accepted");}catch(IllegalArgumentException expected){}
+    }
     @Override public void onStart(){
         Bundle result=new Bundle();boolean passed=false;
         try{
             if(!"1".equals(shell("getprop ro.boot.qemu")))throw new AssertionError("Disposable emulator required");
-            ctx=getTargetContext();dir=Settings.dir(ctx).getAbsolutePath();original=Settings.conf(ctx);
+            ctx=getTargetContext();
+            if(migration){
+                try(FileInputStream in=new FileInputStream(new File(ctx.getFilesDir(),"migration.json"))){
+                    Conf restored=new Conf();String legacy=ProfileCodec.read(in);ProfileCodec.apply(legacy,restored);
+                    Layout.Box b=restored.layout.resolve(1440,3088);
+                    if(b.width()!=960 || b.height()!=2059 || restored.layout.defects.size()!=2 || !restored.token.isEmpty())
+                        throw new AssertionError("Legacy calibration lost during migration");
+                }
+                result.putString("stream","Legacy export imported\n");finish(Activity.RESULT_OK,result);return;
+            }
+            dir=Settings.dir(ctx).getAbsolutePath();original=Settings.conf(ctx);
             if(original.enabled || original.isConfigured() || !shell("pidof kintlineplus_eng").isEmpty())
                 throw new AssertionError("Clean emulator app config and stopped engine required");
+            step("Validate safe profile import, tile states and release URLs");profileAndTileContracts();
             acquired=true;sizeBefore=shell("wm size");densityBefore=shell("wm density");Starter.writeScript(ctx);
             step("Starting actual app_process engine");shell("sh "+dir+"/start.sh");
             await("Engine pairing failed",40,()->request((byte)'?')>=0);

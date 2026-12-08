@@ -1,8 +1,8 @@
 name: Android beta
 on:
   push:
-    branches: [main]
-    tags: ['v*-beta*']
+    branches: [main, 'develop/v1.1']
+    tags: ['v1.1.0-beta']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -30,6 +30,9 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk artifacts/Kintline-Plus-ci-debug.apk
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose artifacts/*.apk
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging artifacts/*.apk | grep -F "package: name='com.kumarsujita6.kintlineplus'"
+          for f in LICENSE NOTICE ATTRIBUTIONS.md PRIVACY.md CHANGELOG.md; do
+            unzip -p artifacts/*.apk "assets/legal/$f" | cmp - "$f"
+          done
           cd artifacts
           sha256sum *.apk > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -62,6 +65,8 @@ jobs:
           test -s "$ANDROID_AVD_HOME/beta.avd/config.ini"
           printf '%s\n' 'avd.ini.encoding=UTF-8' "path=$ANDROID_AVD_HOME/beta.avd" 'target=android-36' > "$ANDROID_AVD_HOME/beta.ini"
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx beta
+          sed -i '/^hw.lcd.width=/d; /^hw.lcd.height=/d; /^hw.lcd.density=/d' "$ANDROID_AVD_HOME/beta.avd/config.ini"
+          printf '%s\n' 'hw.lcd.width=720' 'hw.lcd.height=1544' 'hw.lcd.density=280' >> "$ANDROID_AVD_HOME/beta.avd/config.ini"
           sudo setfacl -m "u:$USER:rw" /dev/kvm
           "$ANDROID_HOME/emulator/emulator" -avd beta -no-window -no-audio -no-snapshot -gpu swiftshader -no-boot-anim > /tmp/android-emulator.log 2>&1 &
           trap 'adb emu kill || true' EXIT
@@ -86,15 +91,57 @@ jobs:
             adb shell am start -W -n com.kumarsujita6.kintlineplus/.app.MainActivity | grep -F "Status: ok"
             adb shell sh /sdcard/Android/data/com.kumarsujita6.kintlineplus/files/start.sh
             adb shell sh /sdcard/Android/data/com.kumarsujita6.kintlineplus/files/recover.sh
+            # Synthetic confirmed calibration on this disposable v1 installation.
+            conf=/sdcard/Android/data/com.kumarsujita6.kintlineplus/files/kintlineplus.conf
+            adb shell "sed -i 's/^defects=0$/defects=2/' $conf"
+            adb shell "echo defect.0=0,476,476,1440 >> $conf && echo defect.1=0,479,479,1440 >> $conf"
+            python3 tools/backup-v1.py /tmp/plus-v1-profile.json
+            python3 -c 'import json; p=json.load(open("/tmp/plus-v1-profile.json")); assert p["format"]==1 and "token" not in str(p) and p["geometry"]["layoutVersion"]=="1"'
+            if adb install -r release/Kintline-Plus-v1.1.0-beta.apk >/tmp/install-report 2>&1; then exit 1; fi
+            grep -F INSTALL_FAILED_UPDATE_INCOMPATIBLE /tmp/install-report
+            adb uninstall com.kumarsujita6.kintlineplus
+            adb install release/Kintline-Plus-v1.1.0-beta.apk
+            adb shell am start -W -n com.kumarsujita6.kintlineplus/.app.MainActivity
+            python3 tools/emulator-screens.py
+            adb shell sh /sdcard/Android/data/com.kumarsujita6.kintlineplus/files/start.sh
+            {
+              echo "Android 16 AOSP emulator, screen on, signed candidate, engine active without defects."
+              echo "Single memory snapshots (KiB) and cumulative Android UI frame counters; these do not measure phone battery life."
+              adb shell dumpsys meminfo com.kumarsujita6.kintlineplus | grep -E 'TOTAL PSS|TOTAL RSS|Java Heap:|Native Heap:|Graphics:' || true
+              adb shell dumpsys gfxinfo com.kumarsujita6.kintlineplus | grep -E 'Total frames rendered:|Janky frames:|50th percentile:|95th percentile:' || true
+              engine_pid=$(adb shell pidof kintlineplus_eng | tr -d '\r')
+              if [[ "$engine_pid" =~ ^[0-9]+$ ]]; then
+                echo "Shell engine user + system CPU ticks at the beginning and end of five seconds"
+                adb shell cat "/proc/$engine_pid/stat" | awk '{print $14+$15}'
+                sleep 5
+                adb shell cat "/proc/$engine_pid/stat" | awk '{print $14+$15}'
+              fi
+            } > screenshots/EMULATOR-PERFORMANCE.txt
+            adb shell sh /sdcard/Android/data/com.kumarsujita6.kintlineplus/files/recover.sh
+            # Exercise the real Android JSON decoder with the legacy backup. The
+            # test runner must share the disposable app build's signing certificate.
+            adb uninstall com.kumarsujita6.kintlineplus
+            adb install -t app/build/outputs/apk/debug/app-debug.apk
+            adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell run-as com.kumarsujita6.kintlineplus mkdir -p files
+            adb shell -T "run-as com.kumarsujita6.kintlineplus sh -c 'cat > files/migration.json'" < /tmp/plus-v1-profile.json
+            adb shell am instrument -e migration true -w -r com.kumarsujita6.kintlineplus.test/com.kumarsujita6.kintlineplus.app.DisplaySmoke | tee /tmp/migration-result
+            grep -F 'Legacy export imported' /tmp/migration-result
           fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: aosp-screens
+          path: screenshots/*
+          if-no-files-found: error
   publish:
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish Kintline Plus v1.0.0 Beta')
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish Kintline Plus v1.1.0 Beta')
     needs: [android, emulator]
     env:
-      RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.0.0-beta' }}
+      RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'v1.1.0-beta' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
@@ -112,10 +159,28 @@ jobs:
           sha256sum -c SHA256SUMS
           apk="Kintline-Plus-${RELEASE_TAG}.apk"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$apk" | tee /tmp/kintline-signature
-          grep -Fx 'Signer #1 certificate SHA-256 digest: 87c98f2d6ef787e38cc1b529bd088125080896f6ff9d4aa24d8a9c8bb9c4c5b2' /tmp/kintline-signature
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 75b65895714647a7aea35e7dd17072c04d1d6c29a19f98e04180c4d9ddb15c91' /tmp/kintline-signature
           "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "$apk" | grep -F "package: name='com.kumarsujita6.kintlineplus'"
       - name: Publish exact verified bytes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$RELEASE_TAG" "release/Kintline-Plus-${RELEASE_TAG}.apk" release/SHA256SUMS --target "$GITHUB_SHA" --prerelease --title "Kintline Plus ${RELEASE_TAG%-beta} Beta" --notes-file docs/RELEASE.md
+          gh run download "$GITHUB_RUN_ID" -n aosp-screens -D screenshots
+          gh release upload v1.0.0-beta LICENSE NOTICE ATTRIBUTIONS.md release/LEGACY-DEPENDENCIES.txt --clobber
+          gh release create "$RELEASE_TAG" "release/Kintline-Plus-${RELEASE_TAG}.apk" release/SHA256SUMS screenshots/*.png screenshots/EMULATOR-PERFORMANCE.txt LICENSE NOTICE ATTRIBUTIONS.md --target "$GITHUB_SHA" --prerelease --title "Kintline Plus ${RELEASE_TAG%-beta} Beta" --notes-file docs/RELEASE.md
+
+      - name: Verify published download and retain emulator captures in README
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk="Kintline-Plus-${RELEASE_TAG}.apk"
+          gh release download "$RELEASE_TAG" -p "$apk" -D downloaded
+          cmp "downloaded/$apk" "release/$apk"
+          sha256sum "downloaded/$apk"
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            mkdir -p docs/media/screens
+            cp screenshots/*.png docs/media/screens/
+            git add docs/media/screens
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Add actual Android 16 emulator screenshots for v1.1'
+            git push origin HEAD:main
+          fi

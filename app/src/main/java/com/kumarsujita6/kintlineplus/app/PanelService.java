@@ -176,6 +176,8 @@ public final class PanelService extends Service implements EngineLink.Listener, 
     public void onDestroy() {
         instance = null;
         engineConnected = false;
+        lastGeometry = null;
+        DisplayTile.changed(this);
         NotifListener.unwatch(this);
         mediaWatch.stop();
         try {
@@ -511,6 +513,7 @@ public final class PanelService extends Service implements EngineLink.Listener, 
     @Override
     public void onEngine(boolean connected) {
         engineConnected = connected;
+        DisplayTile.changed(this);
         if (connected) {
             lastConnected = SystemClock.uptimeMillis();
             link.action(hot ? Proto.A_THERMAL_HOT : Proto.A_THERMAL_OK);
@@ -528,6 +531,7 @@ public final class PanelService extends Service implements EngineLink.Listener, 
         lastScreenOn = g.screenOn;
         geo = g;
         lastGeometry = g;
+        DisplayTile.changed(this);
         if (wokeUp) {
             if (pendingFlashAt != 0 && SystemClock.uptimeMillis() - pendingFlashAt < 10_000) main.postDelayed(this::startFlash, 250);
             pendingFlashAt = 0;
@@ -542,6 +546,7 @@ public final class PanelService extends Service implements EngineLink.Listener, 
         conf = Settings.conf(this);
         conf.enabled = false;
         Settings.save(this, conf);
+        DisplayTile.changed(this);
         updateNotification();
     }
 
