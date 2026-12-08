@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified for Kintline Plus, December 2026. -->
+<resources>
+    <string name="app_name">Kintline Plus</string>
+    <string name="fgs_subtype">Draws a strip of shortcuts on the damaged part of the screen next to a hardware display line, while the screen content is moved beside it.</string>
+</resources>

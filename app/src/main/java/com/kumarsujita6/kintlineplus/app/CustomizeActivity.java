@@ -1,0 +1,389 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Poelys
+// Modified for Kintline Plus, December 2026.
+
+package com.kumarsujita6.kintlineplus.app;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.CheckBox;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import com.kumarsujita6.kintlineplus.shared.Conf;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Arranging the strip happens on the strip itself: while this page is open the edge is in edit mode.
+ * Tap a block there to choose it, drag it to move it, drag it off the edge to remove it, drag an app,
+ * tile or button inside its block to reorder it. This page holds what the edge can't: themes to start
+ * from, blocks to add, and the chosen block's options.
+ */
+public final class CustomizeActivity extends Activity implements PanelService.EditListener {
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+
+    private Conf conf;
+    private LinearLayout content;
+    private LinearLayout options;
+    private int selected = -1;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        build();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        PanelService.edit(this);
+        build();
+    }
+
+    @Override
+    protected void onPause() {
+        PanelService.edit(null);
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        io.shutdown();
+        super.onDestroy();
+    }
+
+    // ---------------------------------------------------------------- strip events (main thread)
+
+    @Override
+    public void onBlockSelected(int index, String id) {
+        runOnUiThread(() -> {
+            selected = index;
+            fillOptions();
+        });
+    }
+
+    @Override
+    public void onStripChanged() {
+        runOnUiThread(() -> {
+            List<String> blocks = Settings.blocks(this);
+            if (selected >= blocks.size()) selected = -1;
+            build();
+        });
+    }
+
+    // ---------------------------------------------------------------- layout
+
+    private int sectionNo;
+
+    private void build() {
+        Ui.apply(this);
+        conf = Settings.conf(this);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(Ui.BG);
+        scroll.setFillViewport(true);
+        content = Ui.column(this);
+        int side = Ui.dp(this, 22);
+        content.setPadding(side, Ui.dp(this, 30), side, Ui.dp(this, 40));
+        scroll.addView(content, new android.widget.FrameLayout.LayoutParams(Ui.maxWidth(this), ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER_HORIZONTAL));
+        scroll.setOnApplyWindowInsetsListener((v, insets) -> {
+            v.setPadding(0, insets.getSystemWindowInsetTop(), 0, insets.getSystemWindowInsetBottom());
+            return insets;
+        });
+        setContentView(scroll);
+        sectionNo = 0;
+
+        TextView title = Ui.text(this, "Customize", 34, Ui.TEXT, Ui.SANS_LIGHT);
+        content.addView(title);
+        boolean live = PanelService.running() && conf.enabled;
+        TextView how = Ui.mono(this, live
+                ? "TAP A BLOCK ON THE EDGE TO CHOOSE IT.\nDRAG IT TO MOVE IT. DRAG IT OFF THE EDGE TO REMOVE IT.\nDRAG AN APP, TILE OR BUTTON TO REORDER IT."
+                : "TURN THE STRIP ON TO ARRANGE IT RIGHT ON THE EDGE.\nUNTIL THEN, USE MOVE AND REMOVE BELOW.", 10.5f, Ui.ink(conf.accent));
+        how.setLetterSpacing(0.12f);
+        how.setLineSpacing(0, 1.5f);
+        how.setPadding(0, Ui.dp(this, 12), 0, Ui.dp(this, 26));
+        content.addView(how);
+
+        themeSection();
+        addSection();
+        options = Ui.column(this);
+        content.addView(options);
+        fillOptions();
+
+        content.addView(Ui.gap(this, 8));
+        content.addView(Ui.button(this, "Done", conf.accent, true, v -> finish()));
+    }
+
+    private LinearLayout section(String label) {
+        sectionNo++;
+        LinearLayout sec = Ui.section(this, String.format(Locale.US, "%02d", sectionNo), label, conf.accent);
+        content.addView(sec);
+        return Ui.body(sec);
+    }
+
+    private void themeSection() {
+        LinearLayout c = section("Start from");
+        String layout = Settings.layout(this);
+        String[] names = {"Classic", "Player", "Apps", "Quick"};
+        int sel = java.util.Arrays.asList(Settings.LAYOUTS).indexOf(layout);
+        c.addView(Ui.choices(this, names, sel, conf.accent, i -> {
+            Settings.applyPreset(this, Settings.LAYOUTS[i]);
+            selected = -1;
+            PanelService.select(-1);
+            changed();
+        }));
+        TextView note = Ui.body(this, Settings.LAYOUT_CUSTOM.equals(layout)
+                ? "Your own arrangement. Picking a theme replaces it."
+                : "A starting point. Change anything; it becomes your own arrangement.");
+        note.setTextSize(12);
+        note.setPadding(0, Ui.dp(this, 10), 0, 0);
+        c.addView(note);
+    }
+
+    private void addSection() {
+        LinearLayout c = section("Add to the strip");
+        List<String> blocks = Settings.blocks(this);
+        HorizontalScrollView hs = new HorizontalScrollView(this);
+        hs.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = Ui.row(this);
+        for (String id : Settings.ALL_BLOCKS) {
+            if (blocks.contains(id) && !id.equals("space")) continue;
+            row.addView(Ui.button(this, "+ " + Settings.blockLabel(id), conf.accent, false, v -> {
+                List<String> now = Settings.blocks(this);
+                int at = selected >= 0 && selected < now.size() ? selected + 1 : now.size();
+                now.add(at, id);
+                Settings.setBlocks(this, now);
+                selected = at;
+                PanelService.select(at);
+                changed();
+            }));
+            row.addView(Ui.gap(this, 8));
+        }
+        if (row.getChildCount() == 0) {
+            c.addView(Ui.body(this, "Everything is on the strip."));
+            return;
+        }
+        hs.addView(row);
+        c.addView(hs);
+    }
+
+    /** Saved a change: redraw the strip and this page. */
+    private void changed() {
+        PanelService.refresh(this);
+        build();
+    }
+
+    // ---------------------------------------------------------------- the chosen block
+
+    private void fillOptions() {
+        options.removeAllViews();
+        List<String> blocks = Settings.blocks(this);
+        if (selected < 0 || selected >= blocks.size()) {
+            LinearLayout sec = Ui.section(this, String.format(Locale.US, "%02d", sectionNo + 1), "Chosen block", conf.accent);
+            options.addView(sec);
+            Ui.body(sec).addView(Ui.body(this, "Tap a block on the edge to set it up here."));
+            listAll(Ui.body(sec), blocks);
+            return;
+        }
+        String id = blocks.get(selected);
+        LinearLayout sec = Ui.section(this, String.format(Locale.US, "%02d", sectionNo + 1), Settings.blockLabel(id), conf.accent);
+        options.addView(sec);
+        LinearLayout c = Ui.body(sec);
+        switch (id) {
+            case "clock": clockOptions(c); break;
+            case "date": c.addView(Ui.body(this, "The day and date, in your phone's language.")); break;
+            case "battery": c.addView(Ui.body(this, "Charge in dots and numbers. Turns red when low.")); break;
+            case "notifications": accessOptions(c, "Icons of your notifications, then the latest message. Tap an icon to read it, "
+                    + "tap the message to open the app."); break;
+            case "player": accessOptions(c, "Cover, title and controls of whatever is playing, in any app. "
+                    + "Tap the cover to open the app."); break;
+            case "apps": appsOptions(c); break;
+            case "tiles": tilesOptions(c); break;
+            case "buttons": buttonsOptions(c); break;
+            default: c.addView(Ui.body(this, "Empty room. Put it between blocks to push them apart."));
+        }
+        c.addView(Ui.gap(this, 16));
+        LinearLayout r = Ui.row(this);
+        r.addView(Ui.button(this, "↑ Move", conf.accent, false, v -> moveSelected(-1)));
+        r.addView(Ui.gap(this, 8));
+        r.addView(Ui.button(this, "↓ Move", conf.accent, false, v -> moveSelected(1)));
+        r.addView(Ui.gap(this, 8));
+        r.addView(Ui.button(this, "Remove", conf.accent, false, v -> {
+            List<String> now = Settings.blocks(this);
+            now.remove(selected);
+            Settings.setBlocks(this, now);
+            selected = -1;
+            PanelService.select(-1);
+            changed();
+        }));
+        c.addView(r);
+    }
+
+    /** Without the strip on, the order as a list (tap one to choose it). */
+    private void listAll(LinearLayout c, List<String> blocks) {
+        for (int i = 0; i < blocks.size(); i++) {
+            final int idx = i;
+            TextView t = Ui.mono(this, String.format(Locale.US, "%02d  %s", i + 1, Settings.blockLabel(blocks.get(i)).toUpperCase(Locale.ROOT)),
+                    12, Ui.TEXT);
+            t.setLetterSpacing(0.12f);
+            t.setPadding(0, Ui.dp(this, 10), 0, Ui.dp(this, 10));
+            t.setOnClickListener(v -> {
+                selected = idx;
+                PanelService.select(idx);
+                fillOptions();
+            });
+            c.addView(t);
+        }
+    }
+
+    private void moveSelected(int d) {
+        List<String> now = Settings.blocks(this);
+        int to = selected + d;
+        if (to < 0 || to >= now.size()) return;
+        now.add(to, now.remove(selected));
+        Settings.setBlocks(this, now);
+        selected = to;
+        PanelService.select(to);
+        PanelService.refresh(this);
+        fillOptions();
+    }
+
+    private void clockOptions(LinearLayout c) {
+        c.addView(Ui.body(this, "Hours over minutes, in dots. 12 or 24 hours follows your phone."));
+        c.addView(Ui.label(this, "Colour"));
+        LinearLayout sw = Ui.row(this);
+        sw.setPadding(0, Ui.dp(this, 2), 0, Ui.dp(this, 4));
+        for (int col : Settings.ACCENTS) {
+            View d = new View(this);
+            d.setBackground(Ui.rect(col, col == conf.accent ? Ui.TEXT : Ui.EDGE, col == conf.accent ? 2 : 1, 2, this));
+            d.setOnClickListener(v -> {
+                PanelService.changeConf(this, k -> k.accent = col);
+                build();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(this, 32), Ui.dp(this, 32));
+            lp.rightMargin = Ui.dp(this, 10);
+            sw.addView(d, lp);
+        }
+        c.addView(sw);
+    }
+
+    private void accessOptions(LinearLayout c, String what) {
+        c.addView(Ui.body(this, what));
+        if (!NotifListener.hasAccess(this)) {
+            c.addView(Ui.button(this, "Allow notification access", conf.accent, true,
+                    v -> startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))));
+            TextView n = Ui.body(this, "Android asks once. It stays on this phone; Kintline sends nothing anywhere.");
+            n.setTextSize(12);
+            n.setPadding(0, Ui.dp(this, 10), 0, 0);
+            c.addView(n);
+        }
+    }
+
+    private void tilesOptions(LinearLayout c) {
+        c.addView(Ui.body(this, "Tap a tile on the edge to switch it. Drag tiles there to reorder them."));
+        List<String> on = Settings.tiles(this);
+        for (String id : Settings.ALL_TILES) {
+            CheckBox cb = check(Glyphs.label(id), on.contains(id));
+            cb.setOnCheckedChangeListener((v, checked) -> {
+                List<String> now = Settings.tiles(this);
+                if (checked && !now.contains(id)) now.add(id);
+                if (!checked) now.remove(id);
+                Settings.setTiles(this, now);
+                PanelService.refresh(this);
+            });
+            c.addView(cb);
+        }
+    }
+
+    private void buttonsOptions(LinearLayout c) {
+        c.addView(Ui.body(this, "Drag buttons on the edge to reorder them."));
+        List<String> on = Settings.buttons(this);
+        for (String id : Settings.ALL_BUTTONS) {
+            CheckBox cb = check(Glyphs.label(id), on.contains(id));
+            cb.setOnCheckedChangeListener((v, checked) -> {
+                List<String> now = Settings.buttons(this);
+                if (checked && !now.contains(id)) now.add(id);
+                if (!checked) now.remove(id);
+                Settings.setButtons(this, now);
+                PanelService.refresh(this);
+            });
+            c.addView(cb);
+        }
+    }
+
+    private void appsOptions(LinearLayout c) {
+        c.addView(Ui.body(this, "Up to " + Settings.MAX_APPS + ". Drag them on the edge to reorder them."));
+        LinearLayout list = Ui.column(this);
+        c.addView(list);
+        TextView wait = Ui.mono(this, "LOADING APPS…", 11, Ui.FAINT);
+        list.addView(wait);
+        io.execute(() -> {
+            PackageManager pm = getPackageManager();
+            Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            List<String[]> apps = new ArrayList<>(); // {label, package}
+            for (ResolveInfo ri : pm.queryIntentActivities(launcher, 0)) {
+                String pkg = ri.activityInfo.packageName;
+                if (pkg.equals(getPackageName())) continue;
+                boolean dup = false;
+                for (String[] a : apps) dup |= a[1].equals(pkg);
+                if (!dup) apps.add(new String[] {ri.loadLabel(pm).toString(), pkg});
+            }
+            apps.sort((a, b) -> a[0].compareToIgnoreCase(b[0]));
+            main.post(() -> {
+                if (isFinishing()) return;
+                list.removeAllViews();
+                List<String> chosen = Settings.apps(this);
+                // The ones on the strip first, in their order, then the rest.
+                List<String[]> ordered = new ArrayList<>();
+                for (String p : chosen) for (String[] a : apps) if (a[1].equals(p)) ordered.add(a);
+                for (String[] a : apps) if (!chosen.contains(a[1])) ordered.add(a);
+                for (String[] a : ordered) {
+                    CheckBox cb = check(a[0], chosen.contains(a[1]));
+                    cb.setOnCheckedChangeListener((v, checked) -> {
+                        List<String> now = Settings.apps(this);
+                        if (checked && !now.contains(a[1])) {
+                            if (now.size() >= Settings.MAX_APPS) {
+                                v.setChecked(false);
+                                return;
+                            }
+                            now.add(a[1]);
+                        }
+                        if (!checked) now.remove(a[1]);
+                        Settings.setApps(this, now);
+                        PanelService.refresh(this);
+                    });
+                    list.addView(cb);
+                }
+            });
+        });
+    }
+
+    private CheckBox check(String label, boolean on) {
+        CheckBox cb = new CheckBox(this);
+        cb.setText(label);
+        cb.setTextColor(Ui.TEXT);
+        cb.setTypeface(Ui.SANS);
+        cb.setChecked(on);
+        cb.setGravity(Gravity.CENTER_VERTICAL);
+        cb.setButtonTintList(android.content.res.ColorStateList.valueOf(conf.accent));
+        cb.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this, 44)));
+        return cb;
+    }
+}

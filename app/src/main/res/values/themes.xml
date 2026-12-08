@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light mode: the same panel on paper. (Dark mode is in values-night.) -->
+    <style name="Theme.Kintline" parent="android:Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:colorBackground">@color/paper</item>
+        <item name="android:statusBarColor">@color/paper</item>
+        <item name="android:navigationBarColor">@color/paper</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorAccent">#1B7A2B</item>
+        <item name="android:textColorPrimary">#121212</item>
+        <item name="android:textColorSecondary">#5C5C5C</item>
+    </style>
+
+    <!-- Calibration: always dark, whatever the phone's mode, so the line is easy to see. -->
+    <style name="Theme.Kintline.Fullscreen" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:colorBackground">@android:color/black</item>
+        <item name="android:colorAccent">#39FF5A</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
+    <color name="paper">#F7F7F5</color>
+</resources>
