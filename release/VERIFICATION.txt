@@ -1,4 +1,4 @@
-b378808ffc0434e0ee06bc746c9b7855f4d276d614e4bfcc7dbe04a69a900d88  release/Kintline-Plus-v1.1.0-beta.apk
+b22a15356ec82a7e87d574da2c401708988420b0964b3ef783b8dc4fb6af5088  release/Kintline-Plus-v1.1.0-beta.apk
 Verifies
 Verified using v1 scheme (JAR signing): false
 Verified using v2 scheme (APK Signature Scheme v2): true
@@ -19,3 +19,4 @@ launchable-activity: name='com.kumarsujita6.kintlineplus.app.MainActivity'  labe
 JVM test cases: 18 failures: 0 errors: 0
 Five offline legal documents matched repository bytes. Debug runtime classpath: no dependencies.
 Hardware target: SM-S908E on Android 16. Physical One UI verification pending.
+Two clean builds of this source tree using the private beta signing backup produced identical APK bytes.

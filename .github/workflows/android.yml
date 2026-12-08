@@ -153,7 +153,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh run download "$GITHUB_RUN_ID" -n aosp-screens -D screenshots
-          gh release upload v1.0.0-beta LICENSE NOTICE ATTRIBUTIONS.md --clobber
+          gh release upload v1.0.0-beta LICENSE NOTICE ATTRIBUTIONS.md release/LEGACY-DEPENDENCIES.txt --clobber
           gh release create "$RELEASE_TAG" "release/Kintline-Plus-${RELEASE_TAG}.apk" release/SHA256SUMS screenshots/*.png LICENSE NOTICE ATTRIBUTIONS.md --target "$GITHUB_SHA" --prerelease --title "Kintline Plus ${RELEASE_TAG%-beta} Beta" --notes-file docs/RELEASE.md
 
       - name: Verify published download and retain emulator captures in README
