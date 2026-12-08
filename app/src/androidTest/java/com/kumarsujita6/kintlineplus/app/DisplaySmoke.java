@@ -29,6 +29,15 @@ public final class DisplaySmoke extends Instrumentation {
         }
         return null;
     }
+    private boolean imeVisible(Activity activity) {
+        boolean[] visible=new boolean[1];
+        runOnMainSync(()->{
+            android.view.WindowInsets insets=activity.getWindow().getDecorView().getRootWindowInsets();
+            visible[0]=insets!=null && insets.isVisible(android.view.WindowInsets.Type.ime());
+        });
+        return visible[0];
+    }
+
     private void testKeyboard(String reduced){
         Activity a=startActivitySync(new android.content.Intent(ctx,DiagnosticsActivity.class)
             .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -39,8 +48,13 @@ public final class DisplaySmoke extends Instrumentation {
             await("Diagnostics window has no focus",12,a::hasWindowFocus);
             for(int i=0;i<2;i++){
                 runOnMainSync(()->{field.requestFocus();ime.showSoftInput(field,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);});
-                await("Full keyboard failed to restore dimensions",25,()->shell("wm size").equals(sizeBefore));
-                runOnMainSync(()->ime.hideSoftInputFromWindow(field.getWindowToken(),0));
+                await("Full keyboard failed to restore dimensions",25,()->
+                        shell("wm size").equals(sizeBefore) && shell("wm density").equals(densityBefore) && imeVisible(a));
+                // WM publishes its size override before the IME window finishes resizing.
+                // Exercise the same Back action used by a person after the keyboard is visible.
+                waitForIdleSync();
+                shell("input keyevent KEYCODE_BACK");
+                await("Back did not dismiss the visible IME",15,()->!imeVisible(a));
                 await("IME dismissal lost calibration",25,()->shell("wm size").contains(reduced));
             }
         }finally{runOnMainSync(a::finish);}
