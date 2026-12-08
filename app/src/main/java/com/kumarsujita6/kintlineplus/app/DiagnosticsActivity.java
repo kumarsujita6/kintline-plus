@@ -21,12 +21,23 @@ public final class DiagnosticsActivity extends Activity {
     private int target,offTarget,skipped,maxContacts,penContacts;
     private String latest="";
     private boolean guided;
+    private final java.util.ArrayList<String> missedTargets=new java.util.ArrayList<>();
+    private double errorSum;
+    private boolean edgePixels;
     private static final String[] TARGETS={"top left","top centre","top right","bottom left","bottom centre","bottom right","left edge","right edge"};
     void finishGuide(){
         Conf cf=Settings.conf(this);
         latest="Mode: "+(cf.deadZone?"Samsung compatibility configured":"Native")+"\nCompleted targets: "+(8-skipped)+"/8\nUser-reported misses: "+skipped+"\nDelivered off-target taps: "+offTarget+
                 "\nMaximum contacts: "+maxContacts+"\nStylus downs: "+penContacts+"\nModel: "+android.os.Build.MODEL+
                 "\nAndroid: "+android.os.Build.VERSION.RELEASE+"\nOffsets: "+cf.layout.offsetX+","+cf.layout.offsetY+" px; width "+cf.layout.edgeWidth;
+        Point size=new Point();getDisplay().getRealSize(size);
+        latest+="\nMissed locations: "+(missedTargets.isEmpty()?"none":String.join(", ",missedTargets))
+                +"\nDisplay: "+size.x+" × "+size.y+"   rotation "+getDisplay().getRotation()
+                +"\nTarget centres: "+(edgePixels?"2 px from boundaries":"inset")
+                +"\nMean distance from target centre for registered hits: "+
+                  (skipped==8?"unavailable":Math.round(errorSum/(8-skipped))+" px");
+        if(skipped==0 && !cf.deadZone)latest+="\nAll targets registered. Keep native touch and zero offsets.";
+        else if(skipped>0)latest+="\nRepeat the same targets in both modes. A never-delivered contact cannot establish a coordinate offset.";
         getPreferences(0).edit().putString(cf.deadZone?"compat":"native",latest).apply();guided=false;menu();
     }
 
@@ -34,6 +45,11 @@ public final class DiagnosticsActivity extends Activity {
     public void onCreate(Bundle b) {
         super.onCreate(b);
         menu();
+    }
+
+    void startGuide(boolean outer) {
+        target=offTarget=skipped=maxContacts=penContacts=0;errorSum=0;missedTargets.clear();
+        edgePixels=outer;guided=true;show(true);
     }
 
     void menu() {
@@ -54,7 +70,8 @@ public final class DiagnosticsActivity extends Activity {
                         "Touch tests show only events Android delivers to this activity. Raw X/Y"
                             + " here are Android screen coordinates. Panel input-axis ranges are"
                             + " available in the engine startup log."));
-        add(box,"Start guided edge test",()->{target=offTarget=skipped=maxContacts=penContacts=0;guided=true;show(true);});
+        add(box,"Start guided edge test",()->startGuide(false));
+        add(box,"Test outermost pixels",()->startGuide(true));
         box.addView(Ui.body(this,"Tap the highlighted target. If no touch arrives, hold the centre of the grid to mark it missed. Only test totals are kept locally."));
         for(String key:new String[]{"native","compat"}){String result=getPreferences(0).getString(key,"");if(!result.isEmpty())box.addView(Ui.body(this,result));}
         add(box,"Clear saved test totals",()->{getPreferences(0).edit().remove("native").remove("compat").apply();menu();});
@@ -227,11 +244,14 @@ public final class DiagnosticsActivity extends Activity {
         }
 
         float cy(int i) {
-            return (i < 3 ? .035f : i < 6 ? .965f : .5f) * getHeight();
+            float inset=guided && edgePixels?2:getHeight()*.035f;
+            return i<3?inset:i<6?getHeight()-1-inset:getHeight()*.5f;
         }
 
         float tx(int i) {
-            return i < 6 ? cx(i) : i == 6 ? .035f * getWidth() : .965f * getWidth();
+            float inset=guided && edgePixels?2:getWidth()*.035f;
+            int column=i<6?i%3:i==6?0:2;
+            return column==0?inset:column==2?getWidth()-1-inset:getWidth()*.5f;
         }
 
         protected void onDraw(Canvas v) {
@@ -284,8 +304,8 @@ public final class DiagnosticsActivity extends Activity {
             int action = e.getActionMasked();
             if (guided && action == MotionEvent.ACTION_UP && target < 8) {
                 boolean inside=Math.hypot(e.getX()-tx(target),e.getY()-cy(target))<Math.max(14,getWidth()*.045f);
-                if(inside) target++;
-                else if(e.getEventTime()-e.getDownTime()>=600 && Math.abs(e.getX()-getWidth()/2f)<getWidth()*.25f && Math.abs(e.getY()-getHeight()/2f)<getHeight()*.25f){skipped++;target++;}
+                if(inside){errorSum+=Math.hypot(e.getX()-tx(target),e.getY()-cy(target));target++;}
+                else if(e.getEventTime()-e.getDownTime()>=600 && Math.abs(e.getX()-getWidth()/2f)<getWidth()*.25f && Math.abs(e.getY()-getHeight()/2f)<getHeight()*.25f){missedTargets.add(TARGETS[target]);skipped++;target++;}
                 else offTarget++;
                 if(target==8){finishGuide();return true;}
             }

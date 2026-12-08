@@ -91,6 +91,10 @@ jobs:
             adb shell am start -W -n com.kumarsujita6.kintlineplus/.app.MainActivity | grep -F "Status: ok"
             adb shell sh /sdcard/Android/data/com.kumarsujita6.kintlineplus/files/start.sh
             adb shell sh /sdcard/Android/data/com.kumarsujita6.kintlineplus/files/recover.sh
+            # Synthetic confirmed calibration on this disposable v1 installation.
+            conf=/sdcard/Android/data/com.kumarsujita6.kintlineplus/files/kintlineplus.conf
+            adb shell "sed -i 's/^defects=0$/defects=2/' $conf"
+            adb shell "echo defect.0=0,476,476,1440 >> $conf && echo defect.1=0,479,479,1440 >> $conf"
             python3 tools/backup-v1.py /tmp/plus-v1-profile.json
             python3 -c 'import json; p=json.load(open("/tmp/plus-v1-profile.json")); assert p["format"]==1 and "token" not in str(p) and p["geometry"]["layoutVersion"]=="1"'
             if adb install -r release/Kintline-Plus-v1.1.0-beta.apk >/tmp/install-report 2>&1; then exit 1; fi
@@ -101,6 +105,15 @@ jobs:
             python3 tools/emulator-screens.py
             adb shell sh /sdcard/Android/data/com.kumarsujita6.kintlineplus/files/start.sh
             adb shell sh /sdcard/Android/data/com.kumarsujita6.kintlineplus/files/recover.sh
+            # Exercise the real Android JSON decoder with the legacy backup. The
+            # test runner must share the disposable app build's signing certificate.
+            adb uninstall com.kumarsujita6.kintlineplus
+            adb install -t app/build/outputs/apk/debug/app-debug.apk
+            adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell run-as com.kumarsujita6.kintlineplus mkdir -p files
+            adb shell -T "run-as com.kumarsujita6.kintlineplus sh -c 'cat > files/migration.json'" < /tmp/plus-v1-profile.json
+            adb shell am instrument -e migration true -w -r com.kumarsujita6.kintlineplus.test/com.kumarsujita6.kintlineplus.app.DisplaySmoke | tee /tmp/migration-result
+            grep -F 'Legacy export imported' /tmp/migration-result
           fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

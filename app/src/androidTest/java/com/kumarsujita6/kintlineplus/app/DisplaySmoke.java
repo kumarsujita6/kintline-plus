@@ -45,7 +45,8 @@ public final class DisplaySmoke extends Instrumentation {
             }
         }finally{runOnMainSync(a::finish);}
     }
-    @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+    private boolean migration;
+    @Override public void onCreate(Bundle args){super.onCreate(args);migration="true".equals(args.getString("migration"));start();}
     private String shell(String command){
         try(ParcelFileDescriptor fd=getUiAutomation().executeShellCommand(command);
             BufferedReader input=new BufferedReader(new InputStreamReader(new FileInputStream(fd.getFileDescriptor())))){
@@ -82,7 +83,17 @@ public final class DisplaySmoke extends Instrumentation {
         Bundle result=new Bundle();boolean passed=false;
         try{
             if(!"1".equals(shell("getprop ro.boot.qemu")))throw new AssertionError("Disposable emulator required");
-            ctx=getTargetContext();dir=Settings.dir(ctx).getAbsolutePath();original=Settings.conf(ctx);
+            ctx=getTargetContext();
+            if(migration){
+                try(FileInputStream in=new FileInputStream(new File(ctx.getFilesDir(),"migration.json"))){
+                    Conf restored=new Conf();String legacy=ProfileCodec.read(in);ProfileCodec.apply(legacy,restored);
+                    Layout.Box b=restored.layout.resolve(1440,3088);
+                    if(b.width()!=960 || b.height()!=2059 || restored.layout.defects.size()!=2 || !restored.token.isEmpty())
+                        throw new AssertionError("Legacy calibration lost during migration");
+                }
+                result.putString("stream","Legacy export imported\n");finish(Activity.RESULT_OK,result);return;
+            }
+            dir=Settings.dir(ctx).getAbsolutePath();original=Settings.conf(ctx);
             if(original.enabled || original.isConfigured() || !shell("pidof kintlineplus_eng").isEmpty())
                 throw new AssertionError("Clean emulator app config and stopped engine required");
             step("Validate safe profile import, tile states and release URLs");profileAndTileContracts();

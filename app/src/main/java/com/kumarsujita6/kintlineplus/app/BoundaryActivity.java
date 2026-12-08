@@ -14,6 +14,7 @@ import java.io.*;
 
 public final class BoundaryActivity extends Activity {
     private Conf c;
+    private Layout.Box confirmed;
     private LinearLayout page, defects;
     private TextView dimensions, value;
     private Sketch sketch;
@@ -37,6 +38,7 @@ public final class BoundaryActivity extends Activity {
         w = mode.getPhysicalWidth();
         h = mode.getPhysicalHeight();
         c = draft(this);
+        try { confirmed=Settings.conf(this).layout.resolve(w,h); } catch(IllegalArgumentException ignored) { }
         build();
     }
 
@@ -439,7 +441,9 @@ public final class BoundaryActivity extends Activity {
                             + (h - a.b)
                             + " px\nPortrait H:W "
                             + String.format(
-                                    java.util.Locale.US, "%.4f", a.height() / (double) a.width()));
+                                    java.util.Locale.US, "%.4f", a.height() / (double) a.width())
+                            + String.format(java.util.Locale.US,"   ·   %.1f%% of panel",100d*a.width()*a.height()/w/h)
+                            + (confirmed==null?"":"\nPreviously saved "+confirmed.width()+" × "+confirmed.height()));
         } catch (IllegalArgumentException e) {
             dimensions.setText(e.getMessage());
         }

@@ -76,7 +76,7 @@ Plus addition	docs/DEVICE-TESTS.md	(none)
 Plus addition	docs/LICENCE-COMPLIANCE.md	(none)
 Plus addition	docs/MIGRATION.md	(none)
 Plus addition	docs/RELEASE.md	(none)
-Plus addition	docs/UPSTREAM.md	(none)
+Upstream unchanged	docs/UPSTREAM.md	README.md
 Plus addition	docs/media/kintline-plus.svg	(none)
 Removed from distribution	docs/media/kintline.svg	docs/media/kintline.svg
 Modified upstream	gradle.properties	gradle.properties

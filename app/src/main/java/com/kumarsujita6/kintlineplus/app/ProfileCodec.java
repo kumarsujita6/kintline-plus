@@ -52,7 +52,7 @@ final class ProfileCodec {
         JSONObject j=new JSONObject(text);
         Set<String> allowed=new HashSet<>(Arrays.asList("format","geometry","edge","keyboard","compensate","accent","aod","widgets","buttons","tiles","apps"));
         for(Iterator<String> i=j.keys();i.hasNext();)if(!allowed.contains(i.next()))throw new IllegalArgumentException("Unknown profile field");
-        if(j.getInt("format")!=1)throw new IllegalArgumentException("Unsupported profile");
+        if(!(j.get("format") instanceof Integer) || j.getInt("format")!=1)throw new IllegalArgumentException("Unsupported profile");
         JSONObject data=j.getJSONObject("geometry");Properties p=new Properties();
         for(Iterator<String> i=data.keys();i.hasNext();){
             String k=i.next();
@@ -64,7 +64,7 @@ final class ProfileCodec {
         if(!"1".equals(p.getProperty("layoutVersion")))throw new IllegalArgumentException("Unsupported geometry");
         Layout l=new Layout();l.read(p);
         Properties normal=new Properties(); l.store(normal);
-        for(String key:p.stringPropertyNames())if(!normal.containsKey(key))throw new IllegalArgumentException("Unexpected geometry entry");
+        for(String key:p.stringPropertyNames())if(!p.getProperty(key).equals(normal.getProperty(key)))throw new IllegalArgumentException("Unexpected geometry entry");
         if(j.has("buttons"))items(j,"buttons",Settings.ALL_BUTTONS,24);
         if(j.has("tiles"))items(j,"tiles",Settings.ALL_TILES,24);
         if(j.has("apps"))items(j,"apps",null,Settings.MAX_APPS);
@@ -73,6 +73,8 @@ final class ProfileCodec {
         JSONArray w=j.getJSONArray("widgets");if(w.length()>24)throw new IllegalArgumentException("Too many widgets");
         List<String> widgets=new ArrayList<>();
         for(int i=0;i<w.length();i++){String name=w.getString(i);if(!Arrays.asList(Settings.ALL_BLOCKS).contains(name))throw new IllegalArgumentException("Unknown widget");widgets.add(name);}
+        if(!(j.get("compensate") instanceof Boolean) || !(j.get("aod") instanceof Boolean) || !(j.get("accent") instanceof Integer))
+            throw new IllegalArgumentException("Invalid switch or accent");
         boolean compensate=j.getBoolean("compensate"), aod=j.getBoolean("aod");int accent=j.getInt("accent");
         dst.layout=l;dst.edge=edge;dst.keyboard=keyboard;dst.deadZone=compensate;dst.aod=aod;dst.accent=accent|0xff000000;
         dst.strip=dst.ref=dst.band=0;

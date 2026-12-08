@@ -416,7 +416,8 @@ public final class CalibrateActivity extends Activity {
             float cell=Ui.dp(getContext(),10), left=getWidth()/2f-cell*4.5f, top=getHeight()*.40f;
             for(int col=0;col<9;col++){
                 int pixel=pos[selected]+col-4;
-                handle.setColor(pixel==pos[1]?colors[1]:pixel==pos[0]?colors[0]:0xff294150);
+                handle.setColor(pixel<0 || pixel>=across()?0xff03080d:
+                    pixel==pos[selected]?colors[selected]:pixel==pos[1-selected]?colors[1-selected]:0xff294150);
                 c.drawRect(left+col*cell,top,left+(col+1)*cell-(grid?1:0),top+cell*2,handle);
             }
             label.setColor(Color.WHITE);label.setTextAlign(Paint.Align.CENTER);
