@@ -27,8 +27,8 @@ public final class DiagnosticsActivity extends Activity {
 
     void menu() {
         getWindow().setDecorFitsSystemWindows(true);
-        getWindow().getInsetsController().show(WindowInsets.Type.systemBars());
         Ui.apply(this);
+        getWindow().getInsetsController().show(WindowInsets.Type.systemBars());
         LinearLayout box = Ui.column(this);
         int pad = Ui.dp(this, 16);
         box.setPadding(pad, pad, pad, pad);

@@ -36,6 +36,7 @@ public final class DisplaySmoke extends Instrumentation {
         if(field==null)throw new AssertionError("Keyboard test field unavailable");
         android.view.inputmethod.InputMethodManager ime=a.getSystemService(android.view.inputmethod.InputMethodManager.class);
         try{
+            await("Diagnostics window has no focus",12,a::hasWindowFocus);
             for(int i=0;i<2;i++){
                 runOnMainSync(()->{field.requestFocus();ime.showSoftInput(field,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);});
                 await("Full keyboard failed to restore dimensions",25,()->shell("wm size").equals(sizeBefore));
